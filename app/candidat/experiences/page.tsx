@@ -1,6 +1,6 @@
 "use client";
 
-import { SiteHeader } from "@/components/site-header";
+import { CandidatHeader } from "@/components/candidat/CandidatHeader";
 import { ExperiencesFormationsSection } from "@/components/public/candidat-sections/ExperiencesFormationsSection";
 import { useCandidat } from "@/lib/hooks/use-candidat";
 
@@ -9,9 +9,15 @@ export default function CandidatExperiencesPage() {
 
   return (
     <>
-      <SiteHeader title="Expériences & Formations" />
-      <div className="flex flex-1 flex-col">
-        <div className="flex flex-col gap-4 py-4 md:gap-6 md:py-6 px-4 lg:px-6">
+      <CandidatHeader title="Expériences & formations" />
+      <div className="flex-1 overflow-y-auto">
+        <div className="max-w-5xl mx-auto px-4 lg:px-8 py-8 lg:py-10">
+          <h2 className="text-[1.9rem] md:text-[2.4rem] leading-[1.05] font-medium tracking-[-0.045em]" style={{ color: "var(--y-ink)" }}>
+            Expériences & formations
+          </h2>
+          <p className="mt-2 mb-8 text-[15px] max-w-xl" style={{ color: "var(--y-ink-2)" }}>
+            Votre parcours tel que les recruteurs le verront. Plus il est précis, meilleur est le matching.
+          </p>
           <ExperiencesFormationsSection candidatId={candidat?.id} />
         </div>
       </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { SiteHeader } from "@/components/site-header";
+import { CandidatHeader } from "@/components/candidat/CandidatHeader";
 import { CandidaturesSection } from "@/components/public/candidat-sections/CandidaturesSection";
 import { useCandidat } from "@/lib/hooks/use-candidat";
 
@@ -9,9 +9,9 @@ export default function CandidatCandidaturesPage() {
 
   return (
     <>
-      <SiteHeader title="Mes candidatures" />
-      <div className="flex flex-1 flex-col">
-        <div className="flex flex-col gap-4 py-4 md:gap-6 md:py-6 px-4 lg:px-6">
+      <CandidatHeader title="Candidatures" />
+      <div className="flex-1 overflow-y-auto">
+        <div className="w-full px-4 lg:px-8 py-8 lg:py-10">
           <CandidaturesSection candidatId={candidat?.id} />
         </div>
       </div>

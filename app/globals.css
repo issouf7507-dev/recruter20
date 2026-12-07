@@ -23,7 +23,12 @@
   --y-shadow-md: 0 4px 14px -4px rgba(20,18,32,0.08), 0 2px 6px -2px rgba(20,18,32,0.04);
   --y-shadow-lg: 0 18px 40px -16px rgba(60,40,120,0.18), 0 8px 18px -8px rgba(20,18,32,0.08);
   --y-shadow-violet: 0 16px 36px -12px rgba(124,92,191,0.45), 0 4px 12px -4px rgba(124,92,191,0.25);
+  /* Accent citron (refonte inspirée Catalis) — CTA et cartes stats */
+  --y-lime: #D9FF5B;
+  --y-lime-600: #C6F23A;
+  --y-lime-ink: #13111C;
 }
+
 
 @keyframes yl-orb {
   0%, 100% { transform: translate3d(0,0,0) scale(1); }
@@ -53,6 +58,19 @@
 .yl-stripes {
   background-image: repeating-linear-gradient(135deg, var(--y-primary) 0, var(--y-primary) 7px, transparent 7px, transparent 15px);
 }
+
+/* Ciel violet du hero — dégradé + nuages en gradients radiaux */
+.yl-sky {
+  background:
+    radial-gradient(ellipse 55% 30% at 12% 98%, rgba(255,255,255,0.95), transparent 70%),
+    radial-gradient(ellipse 50% 28% at 88% 96%, rgba(255,255,255,0.9), transparent 70%),
+    radial-gradient(ellipse 45% 22% at 50% 108%, #fff, transparent 70%),
+    radial-gradient(ellipse 30% 14% at 6% 62%, rgba(255,255,255,0.35), transparent 70%),
+    radial-gradient(ellipse 26% 12% at 94% 58%, rgba(255,255,255,0.3), transparent 70%),
+    radial-gradient(ellipse 22% 9% at 78% 22%, rgba(255,255,255,0.14), transparent 70%),
+    linear-gradient(180deg, #4a2ec2 0%, #6a4fe3 28%, #9580ff 60%, #c7b9ff 84%, #ebe5ff 100%);
+}
+.yl-cloud { position: absolute; border-radius: 50%; background: #fff; filter: blur(28px); pointer-events: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .yl-orb, .yl-float, .yl-marquee-track { animation: none; }

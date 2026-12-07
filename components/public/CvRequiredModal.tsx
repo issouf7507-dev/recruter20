@@ -177,7 +177,7 @@ export function CvRequiredModal() {
               />
               <Button
                 type="button"
-                className="bg-[#a590ff] text-white hover:bg-[#a590ff]/90 flex-1"
+                className="bg-[var(--y-bg-ink)] text-white hover:bg-[var(--y-bg-ink)]/90 rounded-full flex-1"
                 disabled={uploading}
                 onClick={() =>
                   document.getElementById("cv-required-upload")?.click()

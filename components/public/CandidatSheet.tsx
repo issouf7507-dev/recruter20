@@ -77,42 +77,42 @@ export function CandidatSheet({ open, onOpenChange }: CandidatSheetProps) {
                 <TabsList className="inline-flex w-auto gap-1 sm:gap-2 h-auto p-1 bg-muted">
                   <TabsTrigger
                     value="profil"
-                    className="flex flex-col items-center gap-1 py-2 sm:py-3 px-2 sm:px-3 data-[state=active]:bg-[#a590ff] data-[state=active]:text-white whitespace-nowrap shrink-0"
+                    className="flex flex-col items-center gap-1 py-2 sm:py-3 px-2 sm:px-3 data-[state=active]:bg-[var(--y-bg-ink)] data-[state=active]:text-white whitespace-nowrap shrink-0"
                   >
                     <User className="h-3 w-3 sm:h-4 sm:w-4" />
                     <span className="text-[10px] sm:text-xs">Profil</span>
                   </TabsTrigger>
                   <TabsTrigger
                     value="experiences"
-                    className="flex flex-col items-center gap-1 py-2 sm:py-3 px-2 sm:px-3 data-[state=active]:bg-[#a590ff] data-[state=active]:text-white whitespace-nowrap shrink-0"
+                    className="flex flex-col items-center gap-1 py-2 sm:py-3 px-2 sm:px-3 data-[state=active]:bg-[var(--y-bg-ink)] data-[state=active]:text-white whitespace-nowrap shrink-0"
                   >
                     <Briefcase className="h-3 w-3 sm:h-4 sm:w-4" />
                     <span className="text-[10px] sm:text-xs">Expériences</span>
                   </TabsTrigger>
                   <TabsTrigger
                     value="candidatures"
-                    className="flex flex-col items-center gap-1 py-2 sm:py-3 px-2 sm:px-3 data-[state=active]:bg-[#a590ff] data-[state=active]:text-white whitespace-nowrap shrink-0"
+                    className="flex flex-col items-center gap-1 py-2 sm:py-3 px-2 sm:px-3 data-[state=active]:bg-[var(--y-bg-ink)] data-[state=active]:text-white whitespace-nowrap shrink-0"
                   >
                     <FileText className="h-3 w-3 sm:h-4 sm:w-4" />
                     <span className="text-[10px] sm:text-xs">Candidatures</span>
                   </TabsTrigger>
                   <TabsTrigger
                     value="objectifs"
-                    className="flex flex-col items-center gap-1 py-2 sm:py-3 px-2 sm:px-3 data-[state=active]:bg-[#a590ff] data-[state=active]:text-white whitespace-nowrap shrink-0"
+                    className="flex flex-col items-center gap-1 py-2 sm:py-3 px-2 sm:px-3 data-[state=active]:bg-[var(--y-bg-ink)] data-[state=active]:text-white whitespace-nowrap shrink-0"
                   >
                     <Target className="h-3 w-3 sm:h-4 sm:w-4" />
                     <span className="text-[10px] sm:text-xs">Objectifs</span>
                   </TabsTrigger>
                   <TabsTrigger
                     value="documents"
-                    className="flex flex-col items-center gap-1 py-2 sm:py-3 px-2 sm:px-3 data-[state=active]:bg-[#a590ff] data-[state=active]:text-white whitespace-nowrap shrink-0"
+                    className="flex flex-col items-center gap-1 py-2 sm:py-3 px-2 sm:px-3 data-[state=active]:bg-[var(--y-bg-ink)] data-[state=active]:text-white whitespace-nowrap shrink-0"
                   >
                     <FolderOpen className="h-3 w-3 sm:h-4 sm:w-4" />
                     <span className="text-[10px] sm:text-xs">Documents</span>
                   </TabsTrigger>
                   <TabsTrigger
                     value="messages"
-                    className="flex flex-col items-center gap-1 py-2 sm:py-3 px-2 sm:px-3 data-[state=active]:bg-[#a590ff] data-[state=active]:text-white whitespace-nowrap shrink-0"
+                    className="flex flex-col items-center gap-1 py-2 sm:py-3 px-2 sm:px-3 data-[state=active]:bg-[var(--y-bg-ink)] data-[state=active]:text-white whitespace-nowrap shrink-0"
                   >
                     <MessageCircle className="h-3 w-3 sm:h-4 sm:w-4" />
                     <span className="text-[10px] sm:text-xs">Messages</span>

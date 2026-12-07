@@ -3,7 +3,6 @@
 import { useState } from "react";
 
 import AuthForm from "@/components/auth/AuthForm";
-import AuthSidePanel from "@/components/auth/AuthSidePanel";
 import { signIn, signOut } from "@/lib/auth-client";
 import { toast } from "sonner";
 import { getCandidat } from "@/lib/actions/getCandidat";
@@ -79,9 +78,6 @@ export default function CandidateLoginPage() {
   };
 
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", minHeight: "100vh", fontFamily: '"Inter Tight", system-ui, sans-serif' }}>
-      <AuthSidePanel userType="candidat" />
-      <AuthForm type="login" userType="candidat" onSubmit={handleSubmit} isLoading={isLoading} />
-    </div>
+    <AuthForm type="login" userType="candidat" onSubmit={handleSubmit} isLoading={isLoading} />
   );
 }

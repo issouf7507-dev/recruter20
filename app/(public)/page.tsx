@@ -1,11 +1,12 @@
 import { HeroSection } from "./_sections/HeroSection";
 import { SalaryTickerSection } from "./_sections/SalaryTickerSection";
 import { FeaturedOffersSection } from "./_sections/FeaturedOffersSection";
-import { ExpertsSection } from "./_sections/ExpertsSection";
+import { AboutBentoSection } from "./_sections/AboutBentoSection";
 import { SectorsSection } from "./_sections/SectorsSection";
 import { BrowseByJobSection } from "./_sections/BrowseByJobSection";
 import { ResourcesKeysSection } from "./_sections/ResourcesKeysSection";
 import { TestimonialsSection } from "./_sections/TestimonialsSection";
+import { PricingSection } from "./_sections/PricingSection";
 import { BlogSection } from "./_sections/BlogSection";
 import { CTASection } from "./_sections/CTASection";
 
@@ -16,10 +17,10 @@ export default function LandingPage() {
       <HeroSection />
       {/* 1b — Bandeau défilant offres + salaires (ticker) */}
       <SalaryTickerSection />
-      {/* 2 — Offres réelles du moment */}
+      {/* 2 — À propos : positionnement + chiffres clés (bento) */}
+      <AboutBentoSection />
+      {/* 3 — Offres réelles du moment */}
       <FeaturedOffersSection />
-      {/* 3 — Positionnement « experts du recrutement » + CTA */}
-      <ExpertsSection />
       {/* 4 — Qui recrute : navigation par secteur */}
       <SectorsSection />
       {/* 5 — Navigation par métier */}
@@ -28,6 +29,8 @@ export default function LandingPage() {
       <ResourcesKeysSection />
       {/* 7 — Preuve sociale */}
       <TestimonialsSection />
+      {/* 7b — Tarifs (formules ATS + autres offres) */}
+      <PricingSection />
       {/* 8 — Blog & ressources */}
       <BlogSection />
       {/* 9 — Appel à l'action final */}

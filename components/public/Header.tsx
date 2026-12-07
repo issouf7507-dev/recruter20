@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
-import React, { useState } from "react";
-import { Menu, X, Upload, ExternalLink, Plus, FileText, ArrowRight } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { Menu, X, Upload, ExternalLink, Plus, FileText, ArrowRight, ArrowUpRight } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useCandidat } from "@/lib/hooks/use-candidat";
 import Image from "next/image";
@@ -26,6 +26,9 @@ const NAV_LINKS = [
   { label: "Contact", href: "/contact" },
 ];
 
+// Pages qui commencent par un bandeau « ciel » violet : header transparent en haut de page.
+const SKY_PAGES = ["/", "/offres", "/fonctionnalites", "/ressources", "/tarifs", "/a-propos", "/contact"];
+
 const Header = () => {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [cvSheet, setCvSheet] = useState(false);
@@ -35,6 +38,20 @@ const Header = () => {
   const { candidat, handleSignOut } = useCandidat();
   const { edgestore } = useEdgeStore();
   const queryClient = useQueryClient();
+
+  // Sur l'accueil, le header est transparent par-dessus le hero violet
+  // puis repasse en verre dépoli dès qu'on défile.
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 40);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+  const overHero = (SKY_PAGES.includes(pathname) || pathname.startsWith("/offres/")) && !scrolled;
+  const initiales = candidat
+    ? (((candidat.prenom?.[0] ?? "") + (candidat.nom?.[0] ?? "")).toUpperCase() || "Moi")
+    : "";
 
   const goToAuth = (action: "login" | "register") => {
     router.push(`/auth?action=${action}`);
@@ -83,35 +100,44 @@ const Header = () => {
     <>
       {/* ── Glass header ──────────────────────────────────── */}
       <header
-        className="fixed top-4 left-4 right-4 z-50 flex items-center px-5 pr-2.5"
+        className="fixed top-4 left-4 right-4 md:left-6 md:right-6 z-50 flex items-center px-5 pr-2.5 transition-[background,box-shadow,backdrop-filter] duration-300"
         style={{
           height: 64,
-          background: "rgba(255,255,255,0.78)",
-          backdropFilter: "blur(18px) saturate(140%)",
-          WebkitBackdropFilter: "blur(18px) saturate(140%)",
+          background: overHero ? "transparent" : "rgba(255,255,255,0.78)",
+          backdropFilter: overHero ? "none" : "blur(18px) saturate(140%)",
+          WebkitBackdropFilter: overHero ? "none" : "blur(18px) saturate(140%)",
           borderRadius: 999,
-          boxShadow: "0 1px 0 rgba(20,18,32,0.06), 0 14px 30px -16px rgba(20,18,32,0.10)",
+          boxShadow: overHero ? "none" : "0 1px 0 rgba(20,18,32,0.06), 0 14px 30px -16px rgba(20,18,32,0.10)",
         }}
       >
         {/* Logo */}
         <Link href="/" className="shrink-0 flex items-center">
-          <Image src="/img/icon2.png" alt="Ylsix" width={80} height={32} className="h-8 w-auto" />
+          <Image
+            src={overHero ? "/img/icon1.png" : "/img/icon2.png"}
+            alt="Ylsix"
+            width={80}
+            height={32}
+            className="h-8 w-auto"
+            style={{ width: "auto", ...(overHero ? { filter: "brightness(0) invert(1)" } : {}) }}
+          />
         </Link>
 
-        <div className="w-px h-5 mx-4 shrink-0" style={{ background: "var(--y-line-2)" }} />
-        <span className="hidden md:block text-[11px] font-mono tracking-widest uppercase" style={{ color: "var(--y-ink-3)" }}>
+        <div className="hidden 2xl:block w-px h-5 mx-4 shrink-0" style={{ background: overHero ? "rgba(255,255,255,0.3)" : "var(--y-line-2)" }} />
+        <span className="hidden 2xl:block text-[11px] font-mono tracking-widest uppercase" style={{ color: overHero ? "rgba(255,255,255,0.7)" : "var(--y-ink-3)" }}>
           Recrutement · Afrique
         </span>
 
         {/* Nav centrée */}
-        <nav className="hidden lg:flex absolute left-1/2 -translate-x-1/2 gap-0.5">
+        <nav className="hidden xl:flex absolute left-1/2 -translate-x-1/2 gap-0.5">
           {NAV_LINKS.map((link) => (
             <Link
               key={link.href}
               href={link.href}
-              className="px-3.5 py-2 rounded-full text-sm font-medium transition-colors"
+              className="px-3.5 py-2 rounded-full text-[11.5px] font-mono uppercase tracking-[0.08em] transition-colors"
               style={{
-                color: pathname === link.href ? "var(--y-ink)" : "var(--y-ink-2)",
+                color: overHero
+                  ? "#fff"
+                  : pathname === link.href ? "var(--y-ink)" : "var(--y-ink-2)",
                 background: pathname === link.href ? "rgba(20,18,32,0.05)" : "transparent",
               }}
             >
@@ -122,43 +148,55 @@ const Header = () => {
 
         {/* CTA desktop */}
         {!candidat ? (
-          <div className="hidden lg:flex items-center gap-2 ml-auto">
+          <div className="hidden xl:flex items-center gap-2 ml-auto">
             <button
               onClick={() => goToAuth("login")}
-              className="h-9 px-4 rounded-full text-sm font-medium transition-colors"
-              style={{ background: "transparent", color: "var(--y-ink)", boxShadow: "inset 0 0 0 1px var(--y-line-2)" }}
+              className="h-10 px-4 rounded-full text-[11.5px] font-mono uppercase tracking-[0.08em] transition-colors"
+              style={{
+                background: "transparent",
+                color: overHero ? "#fff" : "var(--y-ink)",
+                boxShadow: overHero ? "inset 0 0 0 1px rgba(255,255,255,0.4)" : "inset 0 0 0 1px var(--y-line-2)",
+              }}
             >
               Se connecter
             </button>
             <button
               onClick={() => goToAuth("register")}
-              className="h-9 px-4 rounded-full text-sm font-medium flex items-center gap-1.5"
-              style={{ background: "linear-gradient(135deg, var(--y-primary) 0%, var(--y-primary-700) 100%)", color: "#fff", boxShadow: "var(--y-shadow-violet)" }}
+              className="h-10 pl-4 pr-1 rounded-full text-[11.5px] font-mono uppercase tracking-[0.08em] font-medium flex items-center gap-2.5 transition-[filter] hover:brightness-95"
+              style={{ background: "var(--y-lime)", color: "var(--y-lime-ink)" }}
             >
-              Commencer <ArrowRight size={13} />
+              Commencer
+              <span className="w-8 h-8 rounded-full flex items-center justify-center" style={{ background: "var(--y-lime-ink)", color: "#fff" }}>
+                <ArrowUpRight size={14} />
+              </span>
             </button>
           </div>
         ) : (
-          <div className="hidden lg:flex items-center gap-2 ml-auto">
+          <div className="hidden xl:flex items-center gap-2 ml-auto">
             <button
               onClick={() => setCvSheet(true)}
-              className="h-9 px-4 rounded-full text-sm font-medium flex items-center gap-1.5"
-              style={{ background: "var(--y-primary-50)", color: "var(--y-primary-700)" }}
+              className="h-10 px-4 rounded-full text-[11.5px] font-mono uppercase tracking-[0.08em] flex items-center gap-2 transition-colors"
+              style={{
+                background: "transparent",
+                color: overHero ? "#fff" : "var(--y-ink)",
+                boxShadow: overHero ? "inset 0 0 0 1px rgba(255,255,255,0.4)" : "inset 0 0 0 1px var(--y-line-2)",
+              }}
             >
               <Upload size={13} /> Charger mon CV
             </button>
             <a
               href="/candidat/profil"
-              className="h-9 px-4 rounded-full text-sm font-medium flex items-center gap-2"
-              style={{ background: "var(--y-bg)", color: "var(--y-ink)" }}
+              className="h-10 pl-4 pr-1 rounded-full text-[11.5px] font-mono uppercase tracking-[0.08em] font-medium flex items-center gap-2.5 transition-[filter] hover:brightness-95"
+              style={{ background: "var(--y-lime)", color: "var(--y-lime-ink)" }}
             >
-              <span
-                className="w-6 h-6 rounded-full flex items-center justify-center text-white text-[10px] font-semibold"
-                style={{ background: "linear-gradient(135deg, var(--y-primary), var(--y-primary-700))" }}
-              >
-                {(candidat.prenom?.[0] ?? "") + (candidat.nom?.[0] ?? "")}
-              </span>
               Mon espace
+              <span
+                className="w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-sans font-semibold normal-case tracking-normal"
+                style={{ background: "var(--y-lime-ink)", color: "var(--y-lime)" }}
+                aria-hidden="true"
+              >
+                {initiales}
+              </span>
             </a>
           </div>
         )}
@@ -166,8 +204,8 @@ const Header = () => {
         {/* Mobile burger */}
         <button
           onClick={() => setDrawerOpen(true)}
-          className="lg:hidden ml-auto w-10 h-10 flex items-center justify-center rounded-full"
-          style={{ background: "var(--y-bg-soft)" }}
+          className="xl:hidden ml-auto w-10 h-10 flex items-center justify-center rounded-full"
+          style={{ background: overHero ? "rgba(255,255,255,0.18)" : "var(--y-bg-soft)", color: overHero ? "#fff" : "var(--y-ink)" }}
           aria-label="Menu"
         >
           <Menu size={18} />
@@ -220,7 +258,7 @@ const Header = () => {
                   <button
                     onClick={() => { setDrawerOpen(false); goToAuth("register"); }}
                     className="w-full h-12 rounded-full font-medium text-sm flex items-center justify-center gap-2"
-                    style={{ background: "linear-gradient(135deg, var(--y-primary), var(--y-primary-700))", color: "#fff", boxShadow: "var(--y-shadow-violet)" }}
+                    style={{ background: "var(--y-lime)", color: "var(--y-lime-ink)" }}
                   >
                     Commencer gratuitement <ArrowRight size={14} />
                   </button>
@@ -237,22 +275,29 @@ const Header = () => {
                   <a
                     href="/candidat/profil"
                     onClick={() => setDrawerOpen(false)}
-                    className="w-full h-12 rounded-full font-medium text-sm flex items-center justify-center"
-                    style={{ background: "linear-gradient(135deg, var(--y-primary), var(--y-primary-700))", color: "#fff" }}
+                    className="w-full h-12 pl-5 pr-1.5 rounded-full text-[12px] font-mono uppercase tracking-[0.08em] font-medium flex items-center justify-between"
+                    style={{ background: "var(--y-lime)", color: "var(--y-lime-ink)" }}
                   >
                     Mon espace candidat
+                    <span
+                      className="w-9 h-9 rounded-full flex items-center justify-center text-[12px] font-sans font-semibold normal-case tracking-normal"
+                      style={{ background: "var(--y-lime-ink)", color: "var(--y-lime)" }}
+                      aria-hidden="true"
+                    >
+                      {initiales}
+                    </span>
                   </a>
                   <button
                     onClick={() => { setDrawerOpen(false); setCvSheet(true); }}
-                    className="w-full h-12 rounded-full font-medium text-sm"
-                    style={{ background: "var(--y-primary-50)", color: "var(--y-primary-700)" }}
+                    className="w-full h-12 rounded-full text-[12px] font-mono uppercase tracking-[0.08em] flex items-center justify-center gap-2"
+                    style={{ background: "transparent", color: "var(--y-ink)", boxShadow: "inset 0 0 0 1px var(--y-line-2)" }}
                   >
-                    Charger mon CV
+                    <Upload size={14} /> Charger mon CV
                   </button>
                   <button
                     onClick={() => { setDrawerOpen(false); handleSignOut(); }}
-                    className="w-full h-12 rounded-full font-medium text-sm"
-                    style={{ background: "var(--y-bg-soft)", color: "var(--y-ink-2)" }}
+                    className="w-full h-11 rounded-full text-[12px] font-mono uppercase tracking-[0.08em]"
+                    style={{ color: "var(--y-ink-3)" }}
                   >
                     Se déconnecter
                   </button>

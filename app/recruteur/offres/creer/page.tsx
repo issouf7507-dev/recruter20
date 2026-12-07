@@ -5,26 +5,17 @@ import { useRouter } from "next/navigation";
 import { useOffreQuota } from "@/lib/hooks/use-offre-quota";
 import { PlanSelectionModal } from "@/components/shared/PlanSelectionModal";
 import { Lock } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
-  SelectGroup,
   SelectItem,
-  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
 import { SiteHeader } from "@/components/site-header";
+import { RecPageIntro, RecEmpty, RecAvatar, recBtn, recBtnStyle, recCard, recCardStyle } from "@/components/recruteur/ui";
 import dynamic from "next/dynamic";
 const RichTextEditorWrapper = dynamic(
   () =>
@@ -40,22 +31,13 @@ import { useCreateOffer } from "@/lib/hooks/use-offers";
 import { useEdgeStore } from "@/lib/edgestore";
 import { toast } from "sonner";
 import {
-  IconBriefcase,
   IconMapPin,
-  IconCurrencyEuro,
-  IconCalendar,
   IconUsers,
   IconPhoto,
-  IconUpload,
   IconX,
   IconLoader2,
   IconBulb,
   IconCheck,
-  IconCode,
-  IconMapPinFilled,
-  IconSchool,
-  IconClock,
-  IconSparkles,
 } from "@tabler/icons-react";
 import { ChevronDownIcon } from "lucide-react";
 import {
@@ -72,8 +54,21 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
+
+/** Défini hors du composant : sinon React recrée l'éditeur à chaque frappe (perte du scroll). */
+const Section = ({ n, titre, sous, children }: { n: string; titre: string; sous: string; children: React.ReactNode }) => (
+  <section className={`${recCard} p-6 md:p-7`} style={recCardStyle}>
+    <div className="flex items-baseline gap-3">
+      <span className="text-[11px] font-mono tabular-nums" style={{ color: "var(--y-ink-4)" }}>{n}</span>
+      <div>
+        <h3 className="text-lg font-medium tracking-[-0.025em]" style={{ color: "var(--y-ink)" }}>{titre}</h3>
+        <p className="text-[13px] mt-0.5" style={{ color: "var(--y-ink-3)" }}>{sous}</p>
+      </div>
+    </div>
+    <div className="mt-6">{children}</div>
+  </section>
+);
 
 interface FormData {
   titre: string;
@@ -137,7 +132,7 @@ export default function CreerOffrePage() {
     competences: "",
     avantages: "",
     nombrePostes: "",
-    duedate: new Date(),
+    duedate: new Date(Date.now() + 30 * 86400000),
     salaryCurrency: "XOF",
     anneesexperience: "",
     logo: "",
@@ -266,7 +261,7 @@ export default function CreerOffrePage() {
       profilRecherche: "",
       competences: "",
       avantages: "",
-      duedate: new Date(),
+      duedate: new Date(Date.now() + 30 * 86400000),
       nombrePostes: "",
       salaryCurrency: "XOF",
       anneesexperience: "",
@@ -278,426 +273,298 @@ export default function CreerOffrePage() {
   if (!quotaLoading && isAtLimit) {
     return (
       <>
-        <SiteHeader title="Créer une nouvelle offre d'emploi" />
-        <div className="flex flex-col items-center justify-center min-h-[60vh] text-center px-6">
-          <div className="w-16 h-16 rounded-full bg-amber-100 flex items-center justify-center mb-6">
-            <Lock className="w-8 h-8 text-amber-600" />
-          </div>
-          <h2 className="text-2xl font-bold text-gray-900 mb-2">Quota d'offres atteint</h2>
-          <p className="text-gray-600 mb-2 max-w-md">
-            Vous avez utilisé{" "}
-            <span className="font-semibold text-amber-600">{used}/{max} offres actives</span>{" "}
-            autorisées par le plan{" "}
-            <span className="font-semibold text-[#a590ff]">{plan.name}</span>.
-          </p>
-          <p className="text-sm text-gray-500 mb-8 max-w-sm">
-            Passez à un plan supérieur pour publier davantage d'offres, ou archivez une offre existante pour libérer une place.
-          </p>
-          <div className="flex gap-3 flex-col sm:flex-row">
-            <button
-              onClick={() => setUpgradeModalOpen(true)}
-              className="px-8 py-3 bg-[#a590ff] text-white rounded-full font-semibold hover:bg-[#9580ef] transition-colors"
-            >
-              Voir les plans
-            </button>
-            <button
-              onClick={() => router.push("/recruteur/offres")}
-              className="px-8 py-3 bg-gray-100 text-gray-800 rounded-full font-semibold hover:bg-gray-200 transition-colors"
-            >
-              Mes offres
-            </button>
-          </div>
+        <SiteHeader title="Publier une offre" />
+        <div className="max-w-6xl mx-auto px-4 lg:px-8 py-8 lg:py-10">
+          <RecEmpty
+            icon={<Lock className="w-6 h-6" />}
+            title="Quota d'offres atteint"
+            text={`Vous utilisez ${used}/${max} offres actives autorisées par le plan ${plan.name}. Passez à un plan supérieur, ou repassez une offre en brouillon pour libérer une place.`}
+          >
+            <button onClick={() => setUpgradeModalOpen(true)} className={recBtn("lime")} style={recBtnStyle("lime")}>Voir les plans</button>
+            <button onClick={() => router.push("/recruteur/offres")} className={recBtn("outline")} style={recBtnStyle("outline")}>Mes offres</button>
+          </RecEmpty>
         </div>
         <PlanSelectionModal open={upgradeModalOpen} onClose={() => setUpgradeModalOpen(false)} />
       </>
     );
   }
 
+  const champsRequis = [
+    { label: "Titre du poste", ok: !!formData.titre.trim() },
+    { label: "Entreprise", ok: !!formData.entreprise.trim() },
+    { label: "Type de contrat", ok: !!formData.typeContrat },
+    { label: "Lieu de travail", ok: !!formData.lieu.trim() },
+    { label: "Expérience demandée", ok: !!formData.anneesexperience },
+    { label: "Description du poste", ok: formData.description.replace(/<[^>]*>/g, "").trim().length > 0 },
+  ];
+  const nbOk = champsRequis.filter((c) => c.ok).length;
+  const fmt = (v: string) => (v ? new Intl.NumberFormat("fr-FR").format(Number(v)) : "");
+  const devise = formData.salaryCurrency === "XOF" ? "FCFA" : formData.salaryCurrency;
+  const CONTRATS: Record<string, string> = { cdi: "CDI", cdd: "CDD", stage: "Stage", freelance: "Freelance", consultance: "Consultance", "temps-partiel": "Temps partiel" };
+
+  const champ = "flex flex-col gap-2";
+
   return (
     <>
-      <SiteHeader title="Créer une nouvelle offre d'emploi" />
-      <div className="flex flex-1 flex-col">
-        <div className="@container/main flex flex-1 flex-col gap-2">
-          <div className="flex flex-col gap-4 py-4 md:gap-6 md:py-6">
-            <div className="px-4 lg:px-6">
-              <div className="mb-6">
-                <div className="flex items-center justify-between">
-                  <h1 className="text-2xl font-bold flex items-center gap-2">
-                    <IconBriefcase className="h-6 w-6" />
-                    Créer une nouvelle offre d'emploi
-                  </h1>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setShowTipsModal(true)}
-                    className="flex items-center gap-2"
-                  >
-                    <IconBulb className="h-4 w-4" />
-                    Conseils pour le matching
-                  </Button>
+      <SiteHeader title="Publier une offre" />
+      <div className="max-w-6xl mx-auto px-4 lg:px-8 py-8 lg:py-10">
+        <RecPageIntro eyebrow="Nouvelle offre" title="Publier une offre," muted="en trois étapes.">
+          <button type="button" onClick={() => setShowTipsModal(true)} className={recBtn("outline")} style={recBtnStyle("outline")}>
+            <IconBulb size={15} /> Conseils pour le matching
+          </button>
+        </RecPageIntro>
+
+        <form onSubmit={handleSubmit} className="mt-8 grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-4 items-start">
+          <div className="flex flex-col gap-4 min-w-0">
+            {/* 01 — Le poste */}
+            <Section n="01" titre="Le poste" sous="Ce que les candidats voient en premier dans la liste des offres.">
+              <div className="flex flex-col sm:flex-row gap-5">
+                {/* Logo */}
+                <div className="shrink-0">
+                  {formData.logo ? (
+                    <div className="relative group w-24 h-24">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={formData.logo} alt="Logo de l'entreprise" className="w-24 h-24 rounded-[20px] object-cover" />
+                      <button
+                        type="button"
+                        onClick={handleRemoveLogo}
+                        className="absolute -top-2 -right-2 w-7 h-7 rounded-full inline-flex items-center justify-center"
+                        style={{ background: "var(--y-ink)", color: "var(--y-bg-pure)" }}
+                        aria-label="Retirer le logo"
+                      >
+                        <IconX size={13} />
+                      </button>
+                    </div>
+                  ) : (
+                    <label className={`w-24 h-24 rounded-[20px] flex flex-col items-center justify-center gap-1 cursor-pointer transition-colors hover:bg-[var(--y-bg-soft)] ${uploadingLogo ? "opacity-60 pointer-events-none" : ""}`} style={{ border: "1.5px dashed var(--y-line-2)", color: "var(--y-ink-3)" }}>
+                      <Input type="file" accept="image/*" className="hidden" onChange={handleLogoUpload} disabled={uploadingLogo} />
+                      {uploadingLogo ? (
+                        <>
+                          <IconLoader2 size={20} className="animate-spin" />
+                          <span className="text-[11px]">{uploadProgress}%</span>
+                        </>
+                      ) : (
+                        <>
+                          <IconPhoto size={20} />
+                          <span className="text-[11px]">Logo</span>
+                        </>
+                      )}
+                    </label>
+                  )}
+                  <p className="mt-2 text-[11px] text-center" style={{ color: "var(--y-ink-4)" }}>JPG, PNG · 5 Mo</p>
                 </div>
-                <p className="text-muted-foreground mt-2">
-                  Remplissez les informations ci-dessous pour publier votre
-                  offre d'emploi
-                </p>
+                <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-4 content-start">
+                  <div className={champ}>
+                    <Label htmlFor="titre">Titre du poste *</Label>
+                    <Input id="titre" placeholder="Ex : Comptable confirmé·e" value={formData.titre} onChange={(e) => handleInputChange("titre", e.target.value)} required />
+                  </div>
+                  <div className={champ}>
+                    <Label htmlFor="entreprise">Entreprise *</Label>
+                    <Input id="entreprise" placeholder="Nom de votre entreprise" value={formData.entreprise} onChange={(e) => handleInputChange("entreprise", e.target.value)} required />
+                  </div>
+                  <div className={`${champ} md:col-span-2`}>
+                    <Label htmlFor="lieu">Lieu de travail *</Label>
+                    <div className="relative">
+                      <IconMapPin className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 pointer-events-none" style={{ color: "var(--y-ink-3)" }} />
+                      <Input id="lieu" placeholder="Ex : Abidjan, Plateau" className="pl-10" value={formData.lieu} onChange={(e) => handleInputChange("lieu", e.target.value)} required />
+                    </div>
+                  </div>
+                </div>
               </div>
 
-              <form onSubmit={handleSubmit} className="space-y-6">
-                {/* Informations principales */}
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      Informations principales
-                    </CardTitle>
-                    <CardDescription>
-                      Les informations essentielles de votre offre d'emploi
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                      {/* Logo Upload */}
-                      <div className="space-y-2">
-                        <Label>Logo de l'entreprise</Label>
-                        <div className="flex flex-col items-center gap-3">
-                          {formData.logo ? (
-                            <div className="relative group">
-                              <div className="w-24 h-24 rounded-lg overflow-hidden border-2 border-border bg-muted">
-                                <img
-                                  src={formData.logo}
-                                  alt="Logo entreprise"
-                                  className="w-full h-full object-cover"
-                                />
-                              </div>
-                              <Button
-                                type="button"
-                                variant="destructive"
-                                size="icon"
-                                className="absolute -top-2 -right-2 h-6 w-6 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
-                                onClick={handleRemoveLogo}
-                              >
-                                <IconX className="h-3 w-3" />
-                              </Button>
-                            </div>
-                          ) : (
-                            <label className="cursor-pointer">
-                              <Input
-                                type="file"
-                                accept="image/*"
-                                className="hidden"
-                                onChange={handleLogoUpload}
-                                disabled={uploadingLogo}
-                              />
-                              <div
-                                className={`w-24 h-24 rounded-lg border-2 border-dashed border-border hover:border-primary/50 hover:bg-muted/50 transition-colors flex flex-col items-center justify-center gap-1 ${
-                                  uploadingLogo
-                                    ? "opacity-50 cursor-not-allowed"
-                                    : ""
-                                }`}
-                              >
-                                {uploadingLogo ? (
-                                  <>
-                                    <IconLoader2 className="h-6 w-6 animate-spin text-primary" />
-                                    <span className="text-xs text-muted-foreground">
-                                      {uploadProgress}%
-                                    </span>
-                                  </>
-                                ) : (
-                                  <>
-                                    <IconPhoto className="h-6 w-6 text-muted-foreground" />
-                                    <span className="text-xs text-muted-foreground text-center px-1">
-                                      Ajouter logo
-                                    </span>
-                                  </>
-                                )}
-                              </div>
-                            </label>
-                          )}
-                          <p className="text-xs text-muted-foreground text-center">
-                            JPG, PNG (max 5MB)
-                          </p>
-                        </div>
-                      </div>
-
-                      {/* Titre et Entreprise */}
-                      <div className="md:col-span-2 space-y-4">
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                          <div className="space-y-2">
-                            <Label htmlFor="titre">Titre du poste *</Label>
-                            <Input
-                              id="titre"
-                              placeholder="Ex: Développeur React Senior"
-                              value={formData.titre}
-                              onChange={(e) =>
-                                handleInputChange("titre", e.target.value)
-                              }
-                              required
-                            />
-                          </div>
-                          <div className="space-y-2">
-                            <Label htmlFor="entreprise">
-                              Nom de l'entreprise *
-                            </Label>
-                            <Input
-                              id="entreprise"
-                              placeholder="Ex: TechCorp"
-                              value={formData.entreprise}
-                              onChange={(e) =>
-                                handleInputChange("entreprise", e.target.value)
-                              }
-                              required
-                            />
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-6 gap-4">
-                      <div className="space-y-2">
-                        <Label htmlFor="typeContrat">Type de contrat *</Label>
-                        <Select
-                          value={formData.typeContrat}
-                          onValueChange={(value) =>
-                            handleInputChange("typeContrat", value)
-                          }
-                        >
-                          <SelectTrigger className="w-full">
-                            <SelectValue placeholder="Sélectionner" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="cdi">CDI</SelectItem>
-                            <SelectItem value="cdd">CDD</SelectItem>
-                            <SelectItem value="stage">Stage</SelectItem>
-                            <SelectItem value="freelance">Freelance</SelectItem>
-                            <SelectItem value="consultance">
-                              Consultance
-                            </SelectItem>
-                            <SelectItem value="temps-partiel">
-                              Temps partiel
-                            </SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="lieu">Lieu de travail *</Label>
-                        <div className="relative">
-                          <IconMapPin className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                          <Input
-                            id="lieu"
-                            placeholder="Ex: Paris, France"
-                            className="pl-10"
-                            value={formData.lieu}
-                            onChange={(e) =>
-                              handleInputChange("lieu", e.target.value)
-                            }
-                            required
-                          />
-                        </div>
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="typeContrat">Type de contrat *</Label>
-                        <Select
-                          value={formData.salaryCurrency}
-                          onValueChange={(value) =>
-                            handleInputChange("salaryCurrency", value)
-                          }
-                        >
-                          <SelectTrigger className="w-full">
-                            <SelectValue placeholder="Sélectionner" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="XOF">XOF</SelectItem>
-                            <SelectItem value="EUR">EUR</SelectItem>
-                            <SelectItem value="USD">USD</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="anneesexperience">
-                          Années d'expérience *
-                        </Label>
-                        <Select
-                          value={formData.anneesexperience}
-                          onValueChange={(value) =>
-                            handleInputChange("anneesexperience", value)
-                          }
-                        >
-                          <SelectTrigger className="w-full">
-                            <SelectValue placeholder="Sélectionner" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="1">1</SelectItem>
-                            <SelectItem value="2">2</SelectItem>
-                            <SelectItem value="3">3</SelectItem>
-                            <SelectItem value="4">4</SelectItem>
-                            <SelectItem value="5">5</SelectItem>
-                            <SelectItem value="6">6</SelectItem>
-                            <SelectItem value="7">7</SelectItem>
-                            <SelectItem value="8">8</SelectItem>
-                            <SelectItem value="9">9</SelectItem>
-                            <SelectItem value="10">10</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="nombrePostes">Nombre de postes</Label>
-                        <div className="relative">
-                          <IconUsers className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                          <Input
-                            id="nombrePostes"
-                            placeholder="1"
-                            className="pl-10"
-                            type="number"
-                            min="1"
-                            value={formData.nombrePostes}
-                            onChange={(e) =>
-                              handleInputChange("nombrePostes", e.target.value)
-                            }
-                          />
-                        </div>
-                      </div>
-
-                      <div>
-                        <div className="flex flex-col gap-3">
-                          <Label htmlFor="date" className="px-1">
-                            Date Limite
-                          </Label>
-                          <Popover open={open} onOpenChange={setOpen}>
-                            <PopoverTrigger asChild>
-                              <Button
-                                variant="outline"
-                                id="date"
-                                className="w-full justify-between font-normal"
-                              >
-                                {formData.duedate
-                                  ? new Date(
-                                      formData.duedate,
-                                    ).toLocaleDateString()
-                                  : "Sélectionner une date"}
-                                <ChevronDownIcon />
-                              </Button>
-                            </PopoverTrigger>
-                            <PopoverContent
-                              className="w-full overflow-hidden p-0"
-                              align="start"
-                            >
-                              <Calendar
-                                className="w-full"
-                                mode="single"
-                                selected={formData.duedate}
-                                fromYear={new Date().getFullYear()}
-                                toYear={2055}
-                                captionLayout="dropdown"
-                                onSelect={(date: Date | undefined) => {
-                                  if (date) {
-                                    setFormData((prev) => ({
-                                      ...prev,
-                                      duedate: date,
-                                    }));
-                                    setOpen(false);
-                                  }
-                                }}
-                              />
-                            </PopoverContent>
-                          </Popover>
-                        </div>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-
-                {/* Rémunération */}
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      Rémunération
-                    </CardTitle>
-                    <CardDescription>
-                      Informations sur la rémunération proposée
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div className="space-y-2">
-                        <Label htmlFor="salaireMin">Salaire minimum </Label>
-                        <Input
-                          id="salaireMin"
-                          placeholder="Ex: 45000"
-                          type="number"
-                          value={formData.salaireMin}
-                          onChange={(e) =>
-                            handleInputChange("salaireMin", e.target.value)
-                          }
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="salaireMax">Salaire maximum </Label>
-                        <Input
-                          id="salaireMax"
-                          placeholder="Ex: 65000"
-                          type="number"
-                          value={formData.salaireMax}
-                          onChange={(e) =>
-                            handleInputChange("salaireMax", e.target.value)
-                          }
-                        />
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-
-                {/* Description et profil */}
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Description et profil recherché</CardTitle>
-                    <CardDescription>
-                      Décrivez le poste et le profil idéal du candidat
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="description">
-                        Description du poste *
-                      </Label>
-                      <RichTextEditorWrapper
-                        value={formData.description}
-                        onChange={(value) =>
-                          handleInputChange("description", value)
-                        }
-                        placeholder="Décrivez les missions principales, les responsabilités et les objectifs du poste..."
-                        className="min-h-[250px]"
-                      />
-                    </div>
-                  </CardContent>
-                </Card>
-
-                {/* Actions */}
-                <div className="flex justify-end gap-4 pt-6">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={handleSaveAsDraft}
-                    disabled={isSavingDraft || createOffer.isPending}
-                  >
-                    {isSavingDraft
-                      ? "Sauvegarde..."
-                      : "Sauvegarder comme brouillon"}
-                  </Button>
-                  <Button
-                    type="submit"
-                    className="bg-primary"
-                    disabled={createOffer.isPending || isSavingDraft}
-                  >
-                    {createOffer.isPending
-                      ? "Publication..."
-                      : "Publier l'offre"}
-                  </Button>
+              <div className="mt-5 grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div className={champ}>
+                  <Label>Type de contrat *</Label>
+                  <Select value={formData.typeContrat} onValueChange={(value) => handleInputChange("typeContrat", value)}>
+                    <SelectTrigger className="w-full"><SelectValue placeholder="Choisir" /></SelectTrigger>
+                    <SelectContent>
+                      {Object.entries(CONTRATS).map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
                 </div>
-              </form>
-            </div>
+                <div className={champ}>
+                  <Label>Expérience *</Label>
+                  <Select value={formData.anneesexperience} onValueChange={(value) => handleInputChange("anneesexperience", value)}>
+                    <SelectTrigger className="w-full"><SelectValue placeholder="Choisir" /></SelectTrigger>
+                    <SelectContent>
+                      {Array.from({ length: 10 }, (_, i) => String(i + 1)).map((v) => (
+                        <SelectItem key={v} value={v}>{v === "10" ? "10 ans et +" : `${v} an${v === "1" ? "" : "s"}`}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className={champ}>
+                  <Label htmlFor="nombrePostes">Postes à pourvoir</Label>
+                  <div className="relative">
+                    <IconUsers className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 pointer-events-none" style={{ color: "var(--y-ink-3)" }} />
+                    <Input id="nombrePostes" placeholder="1" className="pl-10" type="number" min="1" value={formData.nombrePostes} onChange={(e) => handleInputChange("nombrePostes", e.target.value)} />
+                  </div>
+                </div>
+                <div className={champ}>
+                  <Label htmlFor="date">Date limite</Label>
+                  <Popover open={open} onOpenChange={setOpen}>
+                    <PopoverTrigger asChild>
+                      <button
+                        type="button"
+                        id="date"
+                        className="h-9 w-full px-3 rounded-[16px] inline-flex items-center justify-between text-[14px]"
+                        style={{ background: "var(--y-bg-soft)", color: "var(--y-ink)" }}
+                      >
+                        {formData.duedate ? new Date(formData.duedate).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }) : "Choisir"}
+                        <ChevronDownIcon className="h-4 w-4 opacity-60" />
+                      </button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto overflow-hidden p-0" align="start">
+                      <Calendar
+                        mode="single"
+                        selected={formData.duedate}
+                        fromYear={new Date().getFullYear()}
+                        toYear={2055}
+                        captionLayout="dropdown"
+                        disabled={{ before: new Date() }}
+                        onSelect={(date: Date | undefined) => {
+                          if (date) {
+                            setFormData((prev) => ({ ...prev, duedate: date }));
+                            setOpen(false);
+                          }
+                        }}
+                      />
+                    </PopoverContent>
+                  </Popover>
+                </div>
+              </div>
+            </Section>
+
+            {/* 02 — Rémunération */}
+            <Section n="02" titre="Rémunération" sous="Facultatif, mais les offres avec un salaire affiché reçoivent plus de candidatures.">
+              <div className="grid grid-cols-1 md:grid-cols-[1fr_1fr_140px] gap-4">
+                <div className={champ}>
+                  <Label htmlFor="salaireMin">Salaire minimum</Label>
+                  <Input id="salaireMin" placeholder="Ex : 400000" type="number" min="0" value={formData.salaireMin} onChange={(e) => handleInputChange("salaireMin", e.target.value)} />
+                </div>
+                <div className={champ}>
+                  <Label htmlFor="salaireMax">Salaire maximum</Label>
+                  <Input id="salaireMax" placeholder="Ex : 600000" type="number" min="0" value={formData.salaireMax} onChange={(e) => handleInputChange("salaireMax", e.target.value)} />
+                </div>
+                <div className={champ}>
+                  <Label>Devise</Label>
+                  <Select value={formData.salaryCurrency} onValueChange={(value) => handleInputChange("salaryCurrency", value)}>
+                    <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="XOF">FCFA (XOF)</SelectItem>
+                      <SelectItem value="EUR">Euro (EUR)</SelectItem>
+                      <SelectItem value="USD">Dollar (USD)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              {formData.salaireMin && formData.salaireMax && Number(formData.salaireMin) > Number(formData.salaireMax) && (
+                <p className="mt-3 text-[13px]" style={{ color: "#e5484d" }}>Le minimum est supérieur au maximum.</p>
+              )}
+            </Section>
+
+            {/* 03 — Description */}
+            <Section n="03" titre="Description du poste" sous="Missions, profil recherché, compétences : le matching s'appuie sur ce texte.">
+              <RichTextEditorWrapper
+                value={formData.description}
+                onChange={(value) => handleInputChange("description", value)}
+                placeholder="Décrivez les missions principales, les responsabilités et le profil recherché…"
+                className="min-h-[260px]"
+              />
+            </Section>
           </div>
-        </div>
+
+          {/* Récapitulatif */}
+          <aside className="lg:sticky lg:top-[calc(var(--header-height)+16px)] flex flex-col gap-3">
+            <div className={`${recCard} p-5`} style={recCardStyle}>
+              <div className="text-[11px] font-mono uppercase tracking-[0.14em]" style={{ color: "var(--y-ink-3)" }}>Aperçu</div>
+              <div className="mt-3 flex items-center gap-3">
+                {formData.logo ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={formData.logo} alt="" className="w-11 h-11 rounded-2xl object-cover" />
+                ) : (
+                  <RecAvatar name={formData.entreprise || formData.titre || "?"} size={44} neutral />
+                )}
+                <div className="min-w-0">
+                  <div className="text-[15px] font-medium truncate" style={{ color: formData.titre ? "var(--y-ink)" : "var(--y-ink-4)" }}>{formData.titre || "Titre du poste"}</div>
+                  <div className="text-[12.5px] truncate" style={{ color: "var(--y-ink-3)" }}>{formData.entreprise || "Entreprise"}{formData.lieu ? ` · ${formData.lieu}` : ""}</div>
+                </div>
+              </div>
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                {formData.typeContrat && <span className="h-6 px-2.5 rounded-full text-[12px] inline-flex items-center" style={{ background: "var(--y-bg-soft)", color: "var(--y-ink-2)" }}>{CONTRATS[formData.typeContrat]}</span>}
+                {(formData.salaireMin || formData.salaireMax) && (
+                  <span className="h-6 px-2.5 rounded-full text-[12px] inline-flex items-center" style={{ background: "var(--y-lime)", color: "var(--y-lime-ink)" }}>
+                    {formData.salaireMin && formData.salaireMax ? `${fmt(formData.salaireMin)} – ${fmt(formData.salaireMax)}` : fmt(formData.salaireMin || formData.salaireMax)} {devise}
+                  </span>
+                )}
+              </div>
+
+              <div className="mt-5 pt-4" style={{ borderTop: "1px solid var(--y-line)" }}>
+                <div className="flex items-baseline justify-between text-[12.5px]">
+                  <span style={{ color: "var(--y-ink-2)" }}>Champs obligatoires</span>
+                  <span className="tabular-nums font-medium" style={{ color: "var(--y-ink)" }}>{nbOk}/{champsRequis.length}</span>
+                </div>
+                <div className="mt-2 h-1.5 rounded-full overflow-hidden" style={{ background: "var(--y-bg-soft)" }}>
+                  <div className="h-full rounded-full transition-all" style={{ width: `${(nbOk / champsRequis.length) * 100}%`, background: nbOk === champsRequis.length ? "var(--y-lime-600)" : "var(--y-primary)" }} />
+                </div>
+                <ul className="mt-3 flex flex-col gap-1.5">
+                  {champsRequis.map((c) => (
+                    <li key={c.label} className="flex items-center gap-2 text-[12.5px]" style={{ color: c.ok ? "var(--y-ink-3)" : "var(--y-ink)" }}>
+                      <span className="w-4 h-4 rounded-full inline-flex items-center justify-center shrink-0" style={c.ok ? { background: "var(--y-lime)", color: "var(--y-lime-ink)" } : { boxShadow: "inset 0 0 0 1.5px var(--y-line-2)" }}>
+                        {c.ok && <IconCheck size={10} />}
+                      </span>
+                      <span className={c.ok ? "line-through" : ""}>{c.label}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+
+            <button type="submit" disabled={createOffer.isPending || isSavingDraft} className={`${recBtn("lime")} w-full h-11`} style={recBtnStyle("lime")}>
+              {createOffer.isPending ? "Publication…" : "Publier l'offre"}
+            </button>
+            <button type="button" onClick={handleSaveAsDraft} disabled={isSavingDraft || createOffer.isPending} className={`${recBtn("outline")} w-full`} style={recBtnStyle("outline")}>
+              {isSavingDraft ? "Enregistrement…" : "Enregistrer en brouillon"}
+            </button>
+          </aside>
+        </form>
       </div>
+
+      {/* Conseils pour le matching (s'ouvre aussi à la première visite) */}
+      <Dialog open={showTipsModal} onOpenChange={(o) => (o ? setShowTipsModal(true) : handleCloseTipsModal())}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Rédiger une offre qui trouve les bons profils</DialogTitle>
+            <DialogDescription>
+              Le matching compare votre offre aux profils des candidats : titre, texte de la description, lieu et type de contrat.
+            </DialogDescription>
+          </DialogHeader>
+          <ol className="flex flex-col gap-3 text-[14px]">
+            {[
+              ["Un titre précis", "« Comptable confirmé·e » plutôt que « Profil finance » : le titre pèse dans le score."],
+              ["Les compétences en toutes lettres", "Citez les outils et savoir-faire attendus (Sage, SYSCOHADA, Excel…) dans la description : ce sont eux qui sont reconnus chez les candidats."],
+              ["Un lieu clair", "Indiquez la ville, et le quartier si utile. Les candidats de la même ville remontent en premier."],
+              ["Le bon type de contrat", "Un stage et un CDI n'attirent pas les mêmes candidats."],
+              ["Un salaire affiché", "Ce n'est pas obligatoire, mais c'est la première chose que regardent les candidats."],
+            ].map(([t, d], i) => (
+              <li key={t} className="flex gap-3">
+                <span className="w-6 h-6 rounded-full inline-flex items-center justify-center text-[12px] font-medium shrink-0" style={{ background: "var(--y-lime)", color: "var(--y-lime-ink)" }}>{i + 1}</span>
+                <span>
+                  <span className="font-medium">{t}</span>
+                  <span className="block text-[13px] text-muted-foreground">{d}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
+          <DialogFooter className="flex-row items-center justify-between sm:justify-between gap-3">
+            <label className="inline-flex items-center gap-2 text-[13px] text-muted-foreground cursor-pointer">
+              <Checkbox checked={dontShowAgain} onCheckedChange={(c) => setDontShowAgain(!!c)} />
+              Ne plus afficher automatiquement
+            </label>
+            <button type="button" onClick={handleCloseTipsModal} className={recBtn("ink", "sm")} style={recBtnStyle("ink")}>C&apos;est noté</button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }

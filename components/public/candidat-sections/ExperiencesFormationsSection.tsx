@@ -384,7 +384,7 @@ export function ExperiencesFormationsSection({
     return (
       <div className="text-center h-[80vh] py-8 w-full flex items-center justify-center">
         {/* Chargement... */}
-        <Loader2 className="h-10 w-10 animate-spin text-[#a590ff]" />
+        <Loader2 className="h-10 w-10 animate-spin text-[var(--y-ink)]" />
       </div>
     );
   }
@@ -396,8 +396,8 @@ export function ExperiencesFormationsSection({
         <CardHeader>
           <div className="flex items-center justify-between">
             <div>
-              <CardTitle className="flex items-center gap-2 text-[#a590ff]">
-                <Briefcase className="h-5 w-5 text-[#a590ff]" />
+              <CardTitle className="flex items-center gap-2 text-[var(--y-ink)]">
+                <Briefcase className="h-5 w-5 text-[var(--y-ink)]" />
                 Expériences Professionnelles
               </CardTitle>
               <CardDescription>
@@ -410,7 +410,7 @@ export function ExperiencesFormationsSection({
                 setShowExperienceForm(true);
               }}
               size="sm"
-              className="bg-[#a590ff] hover:bg-[#a590ff]/90"
+              className="bg-[var(--y-bg-ink)] hover:bg-[var(--y-bg-ink)]/90"
             >
               <Plus className="h-4 w-4 mr-2" />
               Ajouter
@@ -419,7 +419,7 @@ export function ExperiencesFormationsSection({
         </CardHeader>
         <CardContent className="space-y-4">
           {showExperienceForm && (
-            <Card className="bg-muted/50 border-l-4 border-l-[#a590ff]">
+            <Card className="bg-muted/50 border-l-4 border-l-[var(--y-primary)]">
               <CardContent className="pt-6 space-y-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
@@ -624,7 +624,7 @@ export function ExperiencesFormationsSection({
                   </Button>
                   <Button
                     onClick={handleSaveExperience}
-                    className="bg-[#a590ff] hover:bg-[#a590ff]/90"
+                    className="bg-[var(--y-bg-ink)] hover:bg-[var(--y-bg-ink)]/90"
                   >
                     Enregistrer
                   </Button>
@@ -640,11 +640,11 @@ export function ExperiencesFormationsSection({
           ) : (
             <div className="space-y-3">
               {experiences.map((exp) => (
-                <Card key={exp.id} className="border-l-4 border-l-[#a590ff]">
+                <Card key={exp.id} className="border-l-4 border-l-[var(--y-primary)]">
                   <CardContent className="pt-6">
                     <div className="flex items-start justify-between">
                       <div className="flex-1">
-                        <h4 className="font-semibold text-lg text-[#a590ff]">
+                        <h4 className="font-semibold text-lg text-[var(--y-ink)]">
                           {exp.poste}
                         </h4>
                         <p className="text-sm text-muted-foreground">
@@ -656,9 +656,9 @@ export function ExperiencesFormationsSection({
                           </Badge>
                           <Badge variant="outline">{exp.localisation}</Badge>
                           <Badge variant="outline">
-                            {new Date(exp.dateDebut).toLocaleDateString()} -{" "}
+                            {new Date(exp.dateDebut).toLocaleDateString("fr-FR", { month: "long", year: "numeric" })} -{" "}
                             {exp.dateFin
-                              ? new Date(exp.dateFin).toLocaleDateString()
+                              ? new Date(exp.dateFin).toLocaleDateString("fr-FR", { month: "long", year: "numeric" })
                               : "En cours"}
                           </Badge>
                         </div>
@@ -722,8 +722,8 @@ export function ExperiencesFormationsSection({
         <CardHeader>
           <div className="flex items-center justify-between">
             <div>
-              <CardTitle className="flex items-center gap-2 text-[#a590ff]">
-                <GraduationCap className="h-5 w-5 text-[#a590ff]" />
+              <CardTitle className="flex items-center gap-2 text-[var(--y-ink)]">
+                <GraduationCap className="h-5 w-5 text-[var(--y-ink)]" />
                 Formations
               </CardTitle>
               <CardDescription>
@@ -736,7 +736,7 @@ export function ExperiencesFormationsSection({
                 setShowFormationForm(true);
               }}
               size="sm"
-              className="bg-[#a590ff] hover:bg-[#a590ff]/90"
+              className="bg-[var(--y-bg-ink)] hover:bg-[var(--y-bg-ink)]/90"
             >
               <Plus className="h-4 w-4 mr-2" />
               Ajouter
@@ -836,7 +836,7 @@ export function ExperiencesFormationsSection({
                   </Button>
                   <Button
                     onClick={handleSaveFormation}
-                    className="bg-[#a590ff] hover:bg-[#a590ff]/90"
+                    className="bg-[var(--y-bg-ink)] hover:bg-[var(--y-bg-ink)]/90"
                   >
                     Enregistrer
                   </Button>
@@ -852,11 +852,11 @@ export function ExperiencesFormationsSection({
           ) : (
             <div className="space-y-3">
               {formations.map((form) => (
-                <Card key={form.id} className="border-l-4 border-l-[#a590ff]">
+                <Card key={form.id} className="border-l-4 border-l-[var(--y-primary)]">
                   <CardContent className="pt-6">
                     <div className="flex items-start justify-between">
                       <div className="flex-1">
-                        <h4 className="font-semibold text-lg text-[#a590ff]">
+                        <h4 className="font-semibold text-lg text-[var(--y-ink)]">
                           {form.diplome}
                         </h4>
                         <p className="text-sm text-muted-foreground">
@@ -867,9 +867,9 @@ export function ExperiencesFormationsSection({
                             <Badge variant="secondary">{form.domaine}</Badge>
                           )}
                           <Badge variant="outline">
-                            {new Date(form.dateDebut).toLocaleDateString()} -{" "}
+                            {new Date(form.dateDebut).toLocaleDateString("fr-FR", { month: "long", year: "numeric" })} -{" "}
                             {form.dateFin
-                              ? new Date(form.dateFin).toLocaleDateString()
+                              ? new Date(form.dateFin).toLocaleDateString("fr-FR", { month: "long", year: "numeric" })
                               : "En cours"}
                           </Badge>
                         </div>

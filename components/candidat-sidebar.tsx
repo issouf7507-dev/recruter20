@@ -16,6 +16,7 @@ import {
   IconCalendar,
   IconSearch,
   IconSettings,
+  IconArrowUpRight,
 } from "@tabler/icons-react";
 import { useNotifications } from "@/lib/hooks/use-notifications";
 import {
@@ -43,24 +44,24 @@ import { usePathname } from "next/navigation";
 import Image from "next/image";
 
 // ─── Navigation groups ─────────────────────────────────────────────────
-const NAV_GENERAL = [
+const NAV_SUIVI = [
   { title: "Tableau de bord", url: "/candidat/dashboard", icon: IconDashboard },
-  { title: "Mon profil", url: "/candidat/profil", icon: IconUser },
-  { title: "Expériences", url: "/candidat/experiences", icon: IconBriefcase },
+  { title: "Candidatures", url: "/candidat/candidatures", icon: IconFileText },
+  { title: "Entretiens & notes", url: "/candidat/entretiens", icon: IconCalendar },
+  { title: "Messages", url: "/candidat/messages", icon: IconMessage },
+  { title: "Notifications", url: "/candidat/notifications", icon: IconBell, badge: true },
 ];
 
-const NAV_RECRUTEMENT = [
-  { title: "Candidatures", url: "/candidat/candidatures", icon: IconFileText },
+const NAV_OFFRES = [
   { title: "Matching IA", url: "/candidat/matching", icon: IconSparkles },
   { title: "Parcourir les offres", url: "/candidat/offres", icon: IconSearch },
 ];
 
-const NAV_OUTILS = [
-  { title: "Messages", url: "/candidat/messages", icon: IconMessage },
-  { title: "Entretiens & Notes", url: "/candidat/entretiens", icon: IconCalendar },
+const NAV_PROFIL = [
+  { title: "Mon profil", url: "/candidat/profil", icon: IconUser },
+  { title: "Expériences", url: "/candidat/experiences", icon: IconBriefcase },
   { title: "Documents", url: "/candidat/documents", icon: IconFolder },
   { title: "Objectifs", url: "/candidat/objectifs", icon: IconTarget },
-  { title: "Notifications", url: "/candidat/notifications", icon: IconBell, badge: true },
 ];
 
 const NAV_COMPTE = [
@@ -87,10 +88,10 @@ function NavGroup({
           {items.map((item) => (
             <SidebarMenuItem key={item.title}>
               <SidebarMenuButton tooltip={item.title} asChild isActive={pathname === item.url}>
-                <a href={item.url} style={{ display: "flex", alignItems: "center", gap: 9 }}>
-                  <item.icon style={{ width: 15, height: 15, flexShrink: 0 }} />
+                <a href={item.url} style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                  <item.icon style={{ width: 16, height: 16, flexShrink: 0 }} />
                   <span style={{ flex: 1, fontSize: 13.5 }}>{item.title}</span>
-                  {item.badge && unreadCount && unreadCount > 0 && (
+                  {item.badge && !!unreadCount && unreadCount > 0 && (
                     <span className="cand-nav-badge">{unreadCount > 99 ? "99+" : unreadCount}</span>
                   )}
                 </a>
@@ -117,25 +118,25 @@ function CandidatNavUser() {
             <SidebarMenuButton
               size="lg"
               style={{
-                borderRadius: 10,
-                border: "1px solid rgba(255,255,255,0.09)",
-                background: "rgba(255,255,255,0.04)",
+                borderRadius: 20,
+                background: "rgba(255,255,255,0.06)",
                 padding: "8px 10px",
+                height: 52,
               }}
             >
               <div style={{
-                width: 32, height: 32, borderRadius: 8, flexShrink: 0,
-                background: "linear-gradient(135deg, #7C5CFC, #A78BFA)",
-                color: "#fff", display: "flex", alignItems: "center",
+                width: 34, height: 34, borderRadius: 999, flexShrink: 0,
+                background: "var(--y-lime)",
+                color: "var(--y-lime-ink)", display: "flex", alignItems: "center",
                 justifyContent: "center", fontSize: 12, fontWeight: 700,
               }}>
                 {initials}
               </div>
               <div style={{ flex: 1, textAlign: "left", minWidth: 0 }}>
-                <div style={{ fontSize: 13, fontWeight: 600, color: "#ECEEF2", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                <div style={{ fontSize: 13, fontWeight: 500, color: "#fff", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                   {candidat?.prenom} {candidat?.nom}
                 </div>
-                <div style={{ fontSize: 11, color: "rgba(236,238,242,0.42)" }}>Espace candidat</div>
+                <div style={{ fontSize: 11, color: "rgba(255,255,255,0.45)" }}>Espace candidat</div>
               </div>
               <IconDotsVertical style={{ width: 14, height: 14, color: "rgba(236,238,242,0.35)", flexShrink: 0 }} />
             </SidebarMenuButton>
@@ -147,8 +148,8 @@ function CandidatNavUser() {
             sideOffset={6}
           >
             <div style={{ padding: "8px 12px 6px" }}>
-              <div style={{ fontSize: 13, fontWeight: 600, color: "#0B0E14" }}>{candidat?.prenom} {candidat?.nom}</div>
-              <div style={{ fontSize: 12, color: "#6B7280" }}>Candidat</div>
+              <div style={{ fontSize: 13, fontWeight: 600, color: "var(--y-ink)" }}>{candidat?.prenom} {candidat?.nom}</div>
+              <div style={{ fontSize: 12, color: "var(--y-ink-3)" }}>Candidat</div>
             </div>
             <DropdownMenuSeparator />
             <DropdownMenuItem asChild>
@@ -157,7 +158,7 @@ function CandidatNavUser() {
             <DropdownMenuSeparator />
             <DropdownMenuItem
               onClick={handleSignOut}
-              style={{ color: "#C2410C" }}
+              style={{ color: "#dc2626" }}
             >
               <IconLogout style={{ marginRight: 8, width: 14, height: 14 }} />
               Se déconnecter
@@ -178,57 +179,59 @@ export function CandidatSidebar({ ...props }: React.ComponentProps<typeof Sideba
   return (
     <Sidebar collapsible="offcanvas" {...props}>
       {/* Logo */}
-      <SidebarHeader style={{ paddingBottom: 10, borderBottom: "1px solid rgba(255,255,255,0.07)" }}>
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton asChild style={{ paddingLeft: 4 }}>
-              <a href="/" style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                <Image
-                  src="/img/icon2.png"
-                  alt="Ylsix"
-                  width={80}
-                  height={30}
-                  style={{ height: 26, width: "auto", filter: "brightness(0) invert(1)" }}
-                />
-                <span style={{
-                  fontSize: 9.5, fontWeight: 700, letterSpacing: "0.09em",
-                  textTransform: "uppercase", color: "rgba(236,238,242,0.35)",
-                  borderLeft: "1px solid rgba(255,255,255,0.12)", paddingLeft: 10,
-                }}>
-                  Candidat
-                </span>
-              </a>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
+      <SidebarHeader style={{ padding: "18px 14px 14px" }}>
+        <a href="/" style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <Image
+            src="/img/icon1.png"
+            alt="Ylsix"
+            width={80}
+            height={30}
+            style={{ height: 26, width: "auto", filter: "brightness(0) invert(1)" }}
+          />
+          <span
+            style={{
+              fontSize: 10, letterSpacing: "0.16em", textTransform: "uppercase",
+              fontFamily: "var(--font-geist-mono), ui-monospace, monospace",
+              color: "var(--y-lime)", border: "1px solid rgba(217,255,91,0.35)",
+              borderRadius: 999, padding: "3px 8px",
+            }}
+          >
+            Candidat
+          </span>
+        </a>
       </SidebarHeader>
 
       {/* Nav */}
       <SidebarContent style={{ paddingTop: 6 }}>
-        <NavGroup label="Général" items={NAV_GENERAL} pathname={pathname} />
-        <NavGroup label="Recrutement" items={NAV_RECRUTEMENT} pathname={pathname} />
-        <NavGroup label="Outils" items={NAV_OUTILS} pathname={pathname} unreadCount={unreadCount} />
+        <NavGroup label="Mon suivi" items={NAV_SUIVI} pathname={pathname} unreadCount={unreadCount} />
+        <NavGroup label="Trouver un poste" items={NAV_OFFRES} pathname={pathname} />
+        <NavGroup label="Mon profil" items={NAV_PROFIL} pathname={pathname} />
         <NavGroup label="Compte" items={NAV_COMPTE} pathname={pathname} />
 
-        {/* Bottom shortcut */}
-        <SidebarGroup style={{ marginTop: "auto", borderTop: "1px solid rgba(255,255,255,0.07)", paddingTop: 10 }}>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              <SidebarMenuItem>
-                <SidebarMenuButton asChild tooltip="Voir les offres d'emploi">
-                  <a href="/offres" style={{ color: "rgba(236,238,242,0.45)", gap: 9 }}>
-                    <IconBriefcase style={{ width: 15, height: 15 }} />
-                    <span style={{ fontSize: 13 }}>Voir toutes les offres</span>
-                  </a>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
+        {/* Raccourci vers le site public */}
+        <div style={{ marginTop: "auto", padding: "8px 8px 4px" }}>
+          <a
+            href="/offres"
+            className="group"
+            style={{
+              display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10,
+              borderRadius: 20, padding: "14px 14px 14px 16px",
+              background: "linear-gradient(160deg, #6a4fe3 0%, #4a2ec2 100%)", color: "#fff",
+            }}
+          >
+            <span>
+              <span style={{ display: "block", fontSize: 13.5, fontWeight: 500 }}>Toutes les offres</span>
+              <span style={{ display: "block", fontSize: 11.5, color: "rgba(255,255,255,0.7)" }}>Sur le site Ylsix</span>
+            </span>
+            <span style={{ width: 30, height: 30, borderRadius: 999, background: "var(--y-lime)", color: "var(--y-lime-ink)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+              <IconArrowUpRight style={{ width: 15, height: 15 }} />
+            </span>
+          </a>
+        </div>
       </SidebarContent>
 
       {/* Footer */}
-      <SidebarFooter style={{ borderTop: "1px solid rgba(255,255,255,0.07)", paddingTop: 10 }}>
+      <SidebarFooter style={{ paddingTop: 6 }}>
         <CandidatNavUser />
       </SidebarFooter>
     </Sidebar>

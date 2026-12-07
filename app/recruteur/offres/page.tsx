@@ -6,9 +6,6 @@ import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -39,6 +36,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { SiteHeader } from "@/components/site-header";
+import { RecPageIntro, RecTabs, RecSearch, RecSelect, RecAvatar, RecEmpty, RecSkeletonList, recBtn, recBtnStyle, recCard, recCardStyle } from "@/components/recruteur/ui";
 import dynamic from "next/dynamic";
 const RichTextEditorWrapper = dynamic(
   () => import("@/components/rich-text-editor-wrapper").then((m) => m.RichTextEditorWrapper),
@@ -70,8 +68,6 @@ import {
   IconTrash,
   IconMapPin,
   IconUsers,
-  IconSearch,
-  IconFilter,
   IconLoader,
   IconChevronLeft,
   IconChevronRight,
@@ -81,9 +77,9 @@ import {
   IconPhone,
   IconFileText,
   IconClock,
-  IconCheck,
   IconArchive,
   IconPlayerPlay,
+  IconPlus,
 } from "@tabler/icons-react";
 import {
   Popover,
@@ -465,578 +461,250 @@ export default function MesOffresPage() {
     );
   }
 
+  const nbActives = totalAll.filter((o) => o.etat === "active" && !isOfferExpired(o.duedate)).length;
+  const nbBrouillons = totalAll.filter((o) => o.etat === "brouillon").length;
+  const nbExpirees = totalAll.filter((o) => isOfferExpired(o.duedate) || o.etat === "expiree").length;
+  const nbCandidatures = totalAll.reduce((sum, o) => sum + (o.applications?.length || 0), 0);
+  const nbVues = totalAll.reduce((sum, o) => sum + (o.views || 0), 0);
+
+  const etatOffre = (o: { etat?: string | null; duedate?: Date | string | null }) =>
+    isOfferExpired(o.duedate) || o.etat === "expiree" ? "expiree" : o.etat === "brouillon" ? "brouillon" : "active";
+  const ETATS: Record<string, { label: string; bg: string; fg: string; dot: string }> = {
+    active: { label: "En ligne", bg: "var(--y-lime)", fg: "var(--y-lime-ink)", dot: "var(--y-lime-ink)" },
+    brouillon: { label: "Brouillon", bg: "var(--y-bg-soft)", fg: "var(--y-ink-2)", dot: "var(--y-ink-4)" },
+    expiree: { label: "Expirée", bg: "rgba(229,72,77,0.12)", fg: "#e5484d", dot: "#e5484d" },
+  };
+  const fmtFcfa = (n?: number | null) => (n ? new Intl.NumberFormat("fr-FR").format(n) : "");
+  const salaire = (o: { salaryMin?: number | null; salaryMax?: number | null; salaryCurrency?: string | null }) => {
+    if (!o.salaryMin && !o.salaryMax) return null;
+    const dev = !o.salaryCurrency || o.salaryCurrency === "XOF" ? "FCFA" : o.salaryCurrency;
+    if (o.salaryMin && o.salaryMax) return `${fmtFcfa(o.salaryMin)} – ${fmtFcfa(o.salaryMax)} ${dev}`;
+    return `${o.salaryMin ? "dès " + fmtFcfa(o.salaryMin) : "jusqu'à " + fmtFcfa(o.salaryMax)} ${dev}`;
+  };
+  const joursRestants = (d?: Date | string | null) => (d ? Math.ceil((new Date(d).getTime() - Date.now()) / 86400000) : null);
+  const iconBtn = "w-9 h-9 rounded-full inline-flex items-center justify-center transition-colors hover:bg-[var(--y-bg-soft)]";
+
   return (
     <>
-      <SiteHeader title="Mes offres d'emploi" />
-      <div className="flex flex-1 flex-col">
-        <div className="@container/main flex flex-1 flex-col gap-2">
-          <div className="flex flex-col gap-4 py-4 md:gap-6 md:py-6">
-            <div className="px-4 lg:px-6">
-              {/* Header */}
-              <div className="mb-6">
-                <h1 className="text-2xl font-bold flex items-center gap-2">
-                  <IconBriefcase className="h-6 w-6" />
-                  Mes offres d'emploi
-                </h1>
-                <p className="text-muted-foreground mt-2">
-                  Gérez et suivez vos offres d'emploi publiées
-                </p>
-              </div>
+      <SiteHeader title="Mes offres" />
+      <div className="max-w-6xl mx-auto px-4 lg:px-8 py-8 lg:py-10">
+        <RecPageIntro
+          eyebrow={`Mes offres · ${totalAll.length} au total`}
+          title={`${nbActives} offre${nbActives > 1 ? "s" : ""} en ligne,`}
+          muted={`${nbCandidatures} candidature${nbCandidatures > 1 ? "s" : ""} reçue${nbCandidatures > 1 ? "s" : ""}.`}
+        >
+          {quotaAtLimit ? (
+            <button onClick={() => setUpgradeModalOpen(true)} className={recBtn("lime")} style={recBtnStyle("lime")}>
+              <IconPlus size={15} /> Passer à un plan supérieur
+            </button>
+          ) : (
+            <a href="/recruteur/offres/creer" className={recBtn("lime")} style={recBtnStyle("lime")}>
+              <IconPlus size={15} /> Publier une offre
+            </a>
+          )}
+        </RecPageIntro>
 
-              {/* Bandeau quota offres (plans limités) */}
-              {quotaMax !== null && (
-                <div className={`mb-5 flex items-center justify-between rounded-xl px-4 py-3 text-sm border ${
-                  quotaAtLimit
-                    ? "bg-red-50 border-red-200 text-red-800"
-                    : "bg-amber-50 border-amber-200 text-amber-800"
-                }`}>
-                  <span>
-                    <span className="font-bold">{quotaUsed}/{quotaMax}</span> offres actives utilisées
-                    {quotaAtLimit && " — quota atteint"}
-                  </span>
-                  {quotaAtLimit && (
-                    <button
-                      onClick={() => setUpgradeModalOpen(true)}
-                      className="ml-4 px-4 py-1.5 bg-[#a590ff] text-white rounded-full text-xs font-semibold hover:bg-[#9580ef] transition-colors whitespace-nowrap"
-                    >
-                      Passer à un plan supérieur
-                    </button>
-                  )}
-                </div>
+        {/* Quota (plans limités) */}
+        {quotaMax !== null && (
+          <div className="mt-6 rounded-[22px] px-5 py-4 flex flex-col sm:flex-row sm:items-center gap-3" style={quotaAtLimit ? { background: "rgba(229,72,77,0.1)" } : { background: "var(--y-primary-50)" }}>
+            <div className="flex-1 min-w-0">
+              <div className="text-[14px]" style={{ color: "var(--y-ink)" }}>
+                <span className="font-medium tabular-nums">{quotaUsed} / {quotaMax}</span> offres actives utilisées
+                {quotaAtLimit && <span style={{ color: "#e5484d" }}> — quota atteint, vous ne pouvez plus publier.</span>}
+              </div>
+              <div className="mt-2 h-1.5 rounded-full overflow-hidden max-w-md" style={{ background: "var(--y-bg-pure)" }}>
+                <div className="h-full rounded-full" style={{ width: `${Math.min(100, (quotaUsed / Math.max(1, quotaMax)) * 100)}%`, background: quotaAtLimit ? "#e5484d" : "var(--y-primary)" }} />
+              </div>
+            </div>
+            {!quotaAtLimit && (
+              <button onClick={() => setUpgradeModalOpen(true)} className={recBtn("outline", "sm")} style={recBtnStyle("outline")}>Augmenter mon quota</button>
+            )}
+          </div>
+        )}
+
+        {/* Chiffres */}
+        <div className="mt-6 grid grid-cols-2 md:grid-cols-4 gap-3">
+          {[
+            { label: "Candidatures reçues", value: nbCandidatures, tone: "violet" },
+            { label: "Vues des offres", value: nbVues, tone: "white" },
+            { label: "Brouillons", value: nbBrouillons, tone: "white", onClick: () => setFilterStatut("brouillon") },
+            { label: "Expirées", value: nbExpirees, tone: nbExpirees ? "alert" : "white", onClick: () => setFilterStatut("expiree") },
+          ].map((k) => {
+            const Tag = k.onClick ? "button" : "div";
+            return (
+              <Tag
+                key={k.label}
+                onClick={k.onClick}
+                className="rounded-[22px] p-5 flex flex-col gap-3 text-left min-h-[112px] transition-transform hover:-translate-y-0.5"
+                style={k.tone === "violet" ? { background: "var(--y-primary)" } : recCardStyle}
+              >
+                <span className="text-[13px]" style={{ color: k.tone === "violet" ? "rgba(255,255,255,0.9)" : "var(--y-ink-3)" }}>{k.label}</span>
+                <span className="mt-auto text-3xl font-medium tracking-[-0.045em] tabular-nums" style={{ color: k.tone === "violet" ? "#fff" : k.tone === "alert" ? "#e5484d" : "var(--y-ink)" }}>{k.value}</span>
+              </Tag>
+            );
+          })}
+        </div>
+
+        {/* Filtres */}
+        <div className="mt-7 flex flex-col gap-3">
+          <RecTabs
+            label="Statut"
+            value={filterStatut}
+            onChange={setFilterStatut}
+            items={[
+              { value: "all", label: "Toutes", count: totalAll.length },
+              { value: "active", label: "En ligne", count: nbActives },
+              { value: "brouillon", label: "Brouillons", count: nbBrouillons },
+              { value: "expiree", label: "Expirées", count: nbExpirees },
+            ]}
+          />
+          <RecSearch value={searchTerm} onChange={setSearchTerm} placeholder="Rechercher une offre par titre…" />
+        </div>
+
+        {/* Sélection */}
+        {displayedOffres.length > 0 && (
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 px-1">
+            <label className="inline-flex items-center gap-2.5 text-[13px] cursor-pointer" style={{ color: "var(--y-ink-2)" }}>
+              <Checkbox
+                checked={selectedIds.size > 0 && displayedOffres.every((o) => selectedIds.has(o.id))}
+                onCheckedChange={(checked) => toggleSelectAll(!!checked)}
+              />
+              {selectedIds.size > 0 ? `${selectedIds.size} offre${selectedIds.size > 1 ? "s" : ""} sélectionnée${selectedIds.size > 1 ? "s" : ""}` : "Tout sélectionner"}
+            </label>
+            {selectedIds.size > 0 && (
+              <button onClick={() => setBulkDeleteConfirm(true)} disabled={bulkDeleteOffers.isPending} className={recBtn("danger", "sm")} style={recBtnStyle("danger")}>
+                <IconTrash size={14} /> Supprimer la sélection
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* Liste */}
+        <div className="mt-3">
+          {isLoading || !recruteurId ? (
+            <RecSkeletonList rows={3} height={150} />
+          ) : error ? (
+            <RecEmpty icon={<IconBriefcase size={22} />} title="Chargement impossible" text={error.message || "Réessayez dans un instant."} />
+          ) : displayedOffres.length === 0 ? (
+            <RecEmpty
+              icon={<IconBriefcase size={22} />}
+              title={searchTerm || filterStatut !== "all" ? "Aucune offre trouvée" : "Pas encore d'offre"}
+              text={searchTerm || filterStatut !== "all" ? "Aucune offre ne correspond à ces filtres." : "Publiez votre première offre : elle sera visible des candidats immédiatement."}
+            >
+              {searchTerm || filterStatut !== "all" ? (
+                <button onClick={() => { setSearchTerm(""); setFilterStatut("all"); }} className={recBtn("outline")} style={recBtnStyle("outline")}>Effacer les filtres</button>
+              ) : (
+                <a href="/recruteur/offres/creer" className={recBtn("lime")} style={recBtnStyle("lime")}><IconPlus size={15} /> Publier une offre</a>
               )}
-
-              {/* Statistiques */}
-              <div className="grid grid-cols-2 md:grid-cols-6 gap-4 mb-6">
-                <Card>
-                  <CardContent className="p-4">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <p className="text-sm text-muted-foreground">
-                          Total offres
-                        </p>
-                        <p className="text-2xl font-bold">
-                          {pagination?.total}
-                        </p>
+            </RecEmpty>
+          ) : (
+            <ul className="flex flex-col gap-3">
+              {displayedOffres.map((offre) => {
+                const etat = etatOffre(offre);
+                const e = ETATS[etat];
+                const sal = salaire(offre);
+                const jr = joursRestants(offre.duedate);
+                const nbCand = offre.applications?.length || 0;
+                return (
+                  <li
+                    key={offre.id}
+                    className={`${recCard} p-5 md:p-6 cursor-pointer transition-shadow hover:shadow-[var(--y-shadow-md)]`}
+                    style={{ ...recCardStyle, ...(selectedIds.has(offre.id) ? { boxShadow: "inset 0 0 0 1.5px var(--y-primary)" } : {}) }}
+                    onClick={() => handleViewOffre(offre.id)}
+                  >
+                    <div className="flex items-start gap-4">
+                      <div onClick={(ev) => ev.stopPropagation()} className="pt-1">
+                        <Checkbox checked={selectedIds.has(offre.id)} onCheckedChange={(checked) => toggleSelectOffre(offre.id, !!checked)} aria-label={`Sélectionner ${offre.title}`} />
                       </div>
-                      <IconBriefcase className="h-8 w-8 " />
-                    </div>
-                  </CardContent>
-                </Card>
-                <Card>
-                  <CardContent className="p-4">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <p className="text-sm text-muted-foreground">Actives</p>
-                        <p className="text-2xl font-bold text-green-600">
-                          {
-                            totalAll.filter(
-                              (o) =>
-                                o.etat === "active" &&
-                                !isOfferExpired(o.duedate)
-                            ).length
-                          }
-                        </p>
-                      </div>
-                      <IconCheck className="h-8 w-8 text-green-500" />
-                    </div>
-                  </CardContent>
-                </Card>
-                <Card
-                  className="cursor-pointer hover:shadow-md transition-shadow"
-                  onClick={() => setFilterStatut("brouillon")}
-                >
-                  <CardContent className="p-4">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <p className="text-sm text-muted-foreground">
-                          Brouillons
-                        </p>
-                        <p className="text-2xl font-bold text-gray-600">
-                          {
-                            totalAll.filter((o) => o.etat === "brouillon")
-                              .length
-                          }
-                        </p>
-                      </div>
-                      <IconArchive className="h-8 w-8 text-gray-500" />
-                    </div>
-                  </CardContent>
-                </Card>
-                <Card>
-                  <CardContent className="p-4">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <p className="text-sm text-muted-foreground">
-                          Expirées
-                        </p>
-                        <p className="text-2xl font-bold text-red-600">
-                          {
-                            totalAll.filter(
-                              (o) =>
-                                isOfferExpired(o.duedate) ||
-                                o.etat === "expiree"
-                            ).length
-                          }
-                        </p>
-                      </div>
-                      <IconClock className="h-8 w-8 text-red-500" />
-                    </div>
-                  </CardContent>
-                </Card>
-                <Card>
-                  <CardContent className="p-4">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <p className="text-sm text-muted-foreground">
-                          Candidatures
-                        </p>
-                        <p className="text-2xl font-bold ">
-                          {totalAll.reduce(
-                            (sum, o) => sum + (o.applications?.length || 0),
-                            0
-                          )}
-                        </p>
-                      </div>
-                      <IconUsers className="h-8 w-8 " />
-                    </div>
-                  </CardContent>
-                </Card>
-                <Card>
-                  <CardContent className="p-4">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <p className="text-sm text-muted-foreground">
-                          Vues totales
-                        </p>
-                        <p className="text-2xl font-bold ">
-                          {offres.reduce(
-                            (sum, o: any) => sum + (o.views || 0),
-                            0
-                          )}
-                        </p>
-                      </div>
-                      <IconEye className="h-8 w-8 " />
-                    </div>
-                  </CardContent>
-                </Card>
-              </div>
-
-              {/* Filtres et recherche */}
-              <Card className="mb-6">
-                <CardContent className="p-4">
-                  <div className="flex flex-col md:flex-row gap-4">
-                    <div className="flex-1">
-                      <div className="relative">
-                        <IconSearch className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                        <Input
-                          placeholder="Rechercher par titre ou entreprise..."
-                          className="pl-10"
-                          value={searchTerm}
-                          onChange={(e) => setSearchTerm(e.target.value)}
-                        />
-                      </div>
-                    </div>
-                    <div className="flex gap-2">
-                      <Select
-                        value={filterStatut}
-                        onValueChange={setFilterStatut}
-                      >
-                        <SelectTrigger className="w-[180px]">
-                          <SelectValue placeholder="Filtrer par statut" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="all">Tous les statuts</SelectItem>
-                          <SelectItem value="active">Actives</SelectItem>
-                          <SelectItem value="brouillon">Brouillons</SelectItem>
-                          <SelectItem value="expiree">Expirées</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      <Button variant="outline" size="icon">
-                        <IconFilter className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              {/* Barre d'actions groupées */}
-              {!isLoading && !error && displayedOffres.length > 0 && (
-                <div className="flex items-center justify-between mb-3 px-1">
-                  <div className="flex items-center gap-2">
-                    <Checkbox
-                      checked={
-                        selectedIds.size > 0 &&
-                        displayedOffres.every((o) => selectedIds.has(o.id))
-                      }
-                      onCheckedChange={(checked) => toggleSelectAll(!!checked)}
-                    />
-                    <span className="text-sm text-muted-foreground">
-                      {selectedIds.size > 0
-                        ? `${selectedIds.size} offre(s) sélectionnée(s)`
-                        : "Tout sélectionner"}
-                    </span>
-                  </div>
-                  {selectedIds.size > 0 && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="text-red-600 hover:text-red-700 hover:bg-red-50"
-                      onClick={() => setBulkDeleteConfirm(true)}
-                      disabled={bulkDeleteOffers.isPending}
-                    >
-                      {bulkDeleteOffers.isPending ? (
-                        <IconLoader className="h-4 w-4 mr-1.5 animate-spin" />
+                      {offre.logo ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={offre.logo} alt={offre.company || "entreprise"} className="w-12 h-12 rounded-2xl object-cover shrink-0" />
                       ) : (
-                        <IconTrash className="h-4 w-4 mr-1.5" />
+                        <RecAvatar name={offre.title} size={48} neutral />
                       )}
-                      Supprimer la sélection ({selectedIds.size})
-                    </Button>
-                  )}
-                </div>
-              )}
-
-              {/* Liste des offres */}
-              <div className="space-y-4">
-                {isLoading ? (
-                  <Card>
-                    <CardContent className="p-8 text-center">
-                      <IconLoader className="h-12 w-12 text-muted-foreground mx-auto mb-4 animate-spin" />
-                      <h3 className="text-lg font-semibold mb-2">
-                        Chargement des offres...
-                      </h3>
-                    </CardContent>
-                  </Card>
-                ) : error ? (
-                  <Card>
-                    <CardContent className="p-8 text-center">
-                      <IconBriefcase className="h-12 w-12 text-red-500 mx-auto mb-4" />
-                      <h3 className="text-lg font-semibold mb-2 text-red-600">
-                        Erreur lors du chargement
-                      </h3>
-                      <p className="text-muted-foreground mb-4">
-                        Impossible de charger les offres d'emploi.
-                      </p>
-                    </CardContent>
-                  </Card>
-                ) : displayedOffres.length === 0 ? (
-                  <Card>
-                    <CardContent className="p-8 text-center">
-                      <IconBriefcase className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                      <h3 className="text-lg font-semibold mb-2">
-                        Aucune offre trouvée
-                      </h3>
-                      <p className="text-muted-foreground mb-4">
-                        {searchTerm || filterStatut !== "all"
-                          ? "Aucune offre ne correspond à vos critères de recherche."
-                          : "Vous n'avez pas encore créé d'offres d'emploi."}
-                      </p>
-                      <Button asChild>
-                        <a href="/recruteur/offres/creer">
-                          Créer ma première offre
-                        </a>
-                      </Button>
-                    </CardContent>
-                  </Card>
-                ) : (
-                  displayedOffres.map((offre) => (
-                    <Card
-                      key={offre.id}
-                      className="hover:shadow-md transition-shadow cursor-pointer"
-                      onClick={() => handleViewOffre(offre.id)}
-                    >
-                      <CardHeader>
-                        <div className="flex items-start justify-between">
-                          <div className="flex items-start gap-4 flex-1">
-                            {/* Sélection */}
-                            <Checkbox
-                              className="mt-1 shrink-0"
-                              checked={selectedIds.has(offre.id)}
-                              onClick={(e) => e.stopPropagation()}
-                              onCheckedChange={(checked) =>
-                                toggleSelectOffre(offre.id, !!checked)
-                              }
-                            />
-                            {/* Logo de l'entreprise */}
-                            {offre.logo ? (
-                              <div className="shrink-0">
-                                <div className="w-14 h-14 rounded-lg overflow-hidden border bg-muted">
-                                  <img
-                                    src={offre.logo}
-                                    alt={`Logo ${
-                                      offre.company || "entreprise"
-                                    }`}
-                                    className="w-full h-full object-cover"
-                                  />
-                                </div>
-                              </div>
-                            ) : (
-                              <div className="shrink-0">
-                                <div className="w-14 h-14 rounded-lg border bg-muted flex items-center justify-center">
-                                  <IconBriefcase className="h-6 w-6 text-muted-foreground" />
-                                </div>
-                              </div>
-                            )}
-
-                            <div className="flex-1 min-w-0">
-                              <div className="flex items-center gap-2 mb-2">
-                                <CardTitle className="text-lg">
-                                  {offre.title}
-                                </CardTitle>
-                                {getStatutBadge(
-                                  offre.etat || "active",
-                                  offre.duedate
-                                )}
-                              </div>
-                              <CardDescription className="flex items-center gap-4 text-sm flex-wrap">
-                                {offre.company && (
-                                  <span className="flex items-center gap-1">
-                                    <IconBriefcase className="h-4 w-4" />
-                                    {offre.company}
-                                  </span>
-                                )}
-                                {offre.location && (
-                                  <span className="flex items-center gap-1">
-                                    <IconMapPin className="h-4 w-4" />
-                                    {offre.location}
-                                  </span>
-                                )}
-                                {(offre.salaryMin || offre.salaryMax) && (
-                                  <span className="flex items-center gap-1">
-                                    {offre.salaryMin
-                                      ? `${offre.salaryMin}`
-                                      : ""}
-                                    {offre.salaryMin && offre.salaryMax
-                                      ? " - "
-                                      : ""}
-                                    {offre.salaryMax
-                                      ? `${offre.salaryMax} ${offre.salaryCurrency}`
-                                      : ""}
-                                  </span>
-                                )}
-                              </CardDescription>
-                            </div>
-                          </div>
-                          <div className="flex gap-2 shrink-0">
-                            {/* Bouton Publier (pour les brouillons) */}
-                            {offre.etat === "brouillon" && (
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handlePublishOffre(offre.id);
-                                }}
-                                className="text-green-600 hover:text-green-700 hover:bg-green-50"
-                                disabled={updateOfferStatus.isPending}
-                                title="Publier l'offre"
-                              >
-                                {updateOfferStatus.isPending ? (
-                                  <IconLoader className="h-4 w-4 animate-spin" />
-                                ) : (
-                                  <IconPlayerPlay className="h-4 w-4" />
-                                )}
-                              </Button>
-                            )}
-
-                            {/* Bouton Mettre en brouillon (pour les offres actives) */}
-                            {offre.etat === "active" &&
-                              !isOfferExpired(offre.duedate) && (
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleDraftOffre(offre.id);
-                                  }}
-                                  className="text-gray-600 hover:text-gray-700 hover:bg-gray-50"
-                                  disabled={updateOfferStatus.isPending}
-                                  title="Mettre en brouillon"
-                                >
-                                  {updateOfferStatus.isPending ? (
-                                    <IconLoader className="h-4 w-4 animate-spin" />
-                                  ) : (
-                                    <IconArchive className="h-4 w-4" />
-                                  )}
-                                </Button>
-                              )}
-
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleEditOffre(offre.id);
-                              }}
-                              title="Modifier"
-                            >
-                              <IconEdit className="h-4 w-4" />
-                            </Button>
-
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleDeleteOffre(offre.id);
-                              }}
-                              className="text-red-600 hover:text-red-700"
-                              disabled={deleteOffer.isPending}
-                              title="Supprimer"
-                            >
-                              <IconTrash className="h-4 w-4" />
-                            </Button>
-                          </div>
-                        </div>
-                      </CardHeader>
-                      <CardContent>
-                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
-                          <div>
-                            <p className="text-muted-foreground">
-                              Type de contrat
-                            </p>
-                            <p className="font-semibold uppercase">
-                              {offre.type || "N/A"}
-                            </p>
-                          </div>
-                          <div>
-                            <p className="text-muted-foreground">
-                              Candidatures
-                            </p>
-                            <p className="font-medium ">
-                              {offre.applications?.length || 0}
-                            </p>
-                          </div>
-                          <div>
-                            <p className="text-muted-foreground">Vues</p>
-                            <p className="font-medium ">
-                              {(offre as any).views || 0}
-                            </p>
-                          </div>
-                          <div>
-                            <p className="text-muted-foreground">Date limite</p>
-                            <p
-                              className={`font-medium flex items-center gap-1 ${
-                                isOfferExpired(offre.duedate)
-                                  ? "text-red-600"
-                                  : ""
-                              }`}
-                            >
-                              <IconCalendar
-                                className={`h-4 w-4 ${
-                                  isOfferExpired(offre.duedate)
-                                    ? "text-red-500"
-                                    : ""
-                                }`}
-                              />
-                              {offre.duedate
-                                ? new Date(offre.duedate).toLocaleDateString(
-                                    "fr-FR"
-                                  )
-                                : "Non définie"}
-                              {isOfferExpired(offre.duedate) && (
-                                <span className="text-xs text-red-500 ml-1">
-                                  (expirée)
-                                </span>
-                              )}
-                            </p>
-                          </div>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  ))
-                )}
-              </div>
-
-              {/* Pagination Controls */}
-              {pagination && pagination.totalPages > 1 && (
-                <Card className="mt-6">
-                  <CardContent className="p-4">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm text-muted-foreground">
-                          Afficher
-                        </span>
-                        <Select
-                          value={itemsPerPage.toString()}
-                          onValueChange={(value) => {
-                            setItemsPerPage(parseInt(value));
-                            setCurrentPage(1);
-                          }}
-                        >
-                          <SelectTrigger className="w-[80px]">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="5">5</SelectItem>
-                            <SelectItem value="10">10</SelectItem>
-                            <SelectItem value="20">20</SelectItem>
-                            <SelectItem value="50">50</SelectItem>
-                          </SelectContent>
-                        </Select>
-                        <span className="text-sm text-muted-foreground">
-                          par page
-                        </span>
-                      </div>
-
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm text-muted-foreground">
-                          Page {pagination.page} sur {pagination.totalPages}
-                        </span>
-                        <div className="flex items-center gap-2">
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => setCurrentPage(1)}
-                            disabled={currentPage === 1}
-                          >
-                            <IconChevronLeft className="h-4 w-4 mr-1" />
-                            Première
-                          </Button>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => setCurrentPage(currentPage - 1)}
-                            disabled={currentPage === 1}
-                          >
-                            <IconChevronLeft className="h-4 w-4" />
-                          </Button>
-                          <span className="px-4 py-2 text-sm font-medium">
-                            {pagination.page}
+                      <div className="flex-1 min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="text-[17px] font-medium tracking-[-0.02em]" style={{ color: "var(--y-ink)" }}>{offre.title}</h3>
+                          <span className="inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full text-[12px] font-medium" style={{ background: e.bg, color: e.fg }}>
+                            <span className="w-1.5 h-1.5 rounded-full" style={{ background: e.dot }} /> {e.label}
                           </span>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => setCurrentPage(currentPage + 1)}
-                            disabled={
-                              currentPage === pagination.totalPages ||
-                              !pagination.totalPages
-                            }
-                          >
-                            <IconChevronRight className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() =>
-                              setCurrentPage(pagination.totalPages || 1)
-                            }
-                            disabled={
-                              currentPage === pagination.totalPages ||
-                              !pagination.totalPages
-                            }
-                          >
-                            Dernière
-                            <IconChevronRight className="h-4 w-4 ml-1" />
-                          </Button>
+                        </div>
+                        <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-[13px]" style={{ color: "var(--y-ink-3)" }}>
+                          {offre.type && <span className="uppercase font-mono text-[11.5px] tracking-[0.06em]" style={{ color: "var(--y-ink-2)" }}>{offre.type}</span>}
+                          {offre.location && <span className="inline-flex items-center gap-1"><IconMapPin size={13} /> {offre.location}</span>}
+                          {sal && <span>{sal}</span>}
+                        </div>
+                      </div>
+                      {/* Actions rapides */}
+                      <div className="hidden sm:flex items-center gap-1 shrink-0" onClick={(ev) => ev.stopPropagation()}>
+                        {offre.etat === "brouillon" && (
+                          <button onClick={() => handlePublishOffre(offre.id)} className={recBtn("lime", "sm")} style={recBtnStyle("lime")}>Publier</button>
+                        )}
+                        {offre.etat === "active" && !isOfferExpired(offre.duedate) && (
+                          <button onClick={() => handleDraftOffre(offre.id)} className={iconBtn} style={{ color: "var(--y-ink-2)" }} title="Repasser en brouillon" aria-label="Repasser en brouillon"><IconArchive size={16} /></button>
+                        )}
+                        <button onClick={() => handleEditOffre(offre.id)} className={iconBtn} style={{ color: "var(--y-ink-2)" }} title="Modifier" aria-label="Modifier"><IconEdit size={16} /></button>
+                        <button onClick={() => handleDeleteOffre(offre.id)} className={iconBtn} style={{ color: "#e5484d" }} title="Supprimer" aria-label="Supprimer"><IconTrash size={16} /></button>
+                      </div>
+                    </div>
+
+                    <div className="mt-4 pt-4 grid grid-cols-3 gap-3 sm:pl-[92px]" style={{ borderTop: "1px solid var(--y-line)" }}>
+                      <div>
+                        <div className="text-[11px] font-mono uppercase tracking-[0.1em]" style={{ color: "var(--y-ink-4)" }}>Candidatures</div>
+                        <div className="mt-0.5 text-[15px] font-medium tabular-nums" style={{ color: nbCand ? "var(--y-ink)" : "var(--y-ink-3)" }}>{nbCand}</div>
+                      </div>
+                      <div>
+                        <div className="text-[11px] font-mono uppercase tracking-[0.1em]" style={{ color: "var(--y-ink-4)" }}>Vues</div>
+                        <div className="mt-0.5 text-[15px] font-medium tabular-nums" style={{ color: "var(--y-ink)" }}>{offre.views || 0}</div>
+                      </div>
+                      <div>
+                        <div className="text-[11px] font-mono uppercase tracking-[0.1em]" style={{ color: "var(--y-ink-4)" }}>Date limite</div>
+                        <div className="mt-0.5 text-[14px]" style={{ color: etat === "expiree" ? "#e5484d" : "var(--y-ink)" }}>
+                          {offre.duedate ? new Date(offre.duedate).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }) : "—"}
+                          {jr !== null && jr >= 0 && jr <= 7 && etat === "active" && (
+                            <span className="ml-1.5 text-[12px]" style={{ color: "var(--y-ink-3)" }}>· {jr === 0 ? "aujourd'hui" : `J-${jr}`}</span>
+                          )}
                         </div>
                       </div>
                     </div>
-                  </CardContent>
-                </Card>
-              )}
+
+                    {/* Actions mobiles */}
+                    <div className="sm:hidden mt-4 flex flex-wrap gap-2" onClick={(ev) => ev.stopPropagation()}>
+                      {offre.etat === "brouillon" && <button onClick={() => handlePublishOffre(offre.id)} className={recBtn("lime", "sm")} style={recBtnStyle("lime")}>Publier</button>}
+                      <button onClick={() => handleEditOffre(offre.id)} className={recBtn("outline", "sm")} style={recBtnStyle("outline")}><IconEdit size={14} /> Modifier</button>
+                      <button onClick={() => handleDeleteOffre(offre.id)} className={recBtn("danger", "sm")} style={recBtnStyle("danger")}><IconTrash size={14} /> Supprimer</button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+
+        {/* Pagination */}
+        {pagination && pagination.totalPages > 1 && (
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2 text-[13px]" style={{ color: "var(--y-ink-3)" }}>
+              Afficher
+              <RecSelect
+                label="Offres par page"
+                value={String(itemsPerPage)}
+                onChange={(v) => { setItemsPerPage(parseInt(v)); setCurrentPage(1); }}
+                options={["5", "10", "20", "50"].map((v) => ({ value: v, label: v }))}
+              />
+              par page
+            </div>
+            <div className="flex items-center gap-1.5">
+              <button onClick={() => setCurrentPage(currentPage - 1)} disabled={currentPage === 1} className={recBtn("outline", "sm")} style={recBtnStyle("outline")}>
+                <IconChevronLeft size={14} /> Précédente
+              </button>
+              <span className="px-3 text-[13px] tabular-nums" style={{ color: "var(--y-ink-2)" }}>{pagination.page} / {pagination.totalPages}</span>
+              <button onClick={() => setCurrentPage(currentPage + 1)} disabled={currentPage === pagination.totalPages} className={recBtn("outline", "sm")} style={recBtnStyle("outline")}>
+                Suivante <IconChevronRight size={14} />
+              </button>
             </div>
           </div>
-        </div>
+        )}
       </div>
 
       {/* View Detail Dialog */}

@@ -1,11 +1,6 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
   IconSearch,
   IconSend,
@@ -13,7 +8,6 @@ import {
   IconChecks,
   IconBriefcase,
   IconMapPin,
-  IconDots,
   IconArrowLeft,
 } from "@tabler/icons-react";
 import { toast } from "sonner";
@@ -214,9 +208,9 @@ export function MessagesSection({ candidatId }: MessagesSectionProps) {
   const getStatusIcon = (message: Message) => {
     if (message.senderType === "CANDIDAT") {
       if (message.isRead) {
-        return <IconChecks className="h-4 w-4 text-green-500" />;
+        return <IconChecks className="h-3.5 w-3.5" style={{ color: "var(--y-primary-700)" }} />;
       }
-      return <IconCheck className="h-4 w-4 text-muted-foreground" />;
+      return <IconCheck className="h-3.5 w-3.5" />;
     }
     return null;
   };
@@ -276,310 +270,252 @@ export function MessagesSection({ candidatId }: MessagesSectionProps) {
       conv.jobOffer.title.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
+  // Regroupe les messages par jour pour afficher des séparateurs de date
+  const dayLabel = (iso: string) => {
+    const d = new Date(iso);
+    const today = new Date();
+    const yesterday = new Date();
+    yesterday.setDate(today.getDate() - 1);
+    if (d.toDateString() === today.toDateString()) return "Aujourd'hui";
+    if (d.toDateString() === yesterday.toDateString()) return "Hier";
+    return d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+  };
+
+  const isUnread = (conv: Conversation) => {
+    const last = conv.messages?.[0];
+    return !!last && last.senderType === "RECRUTEUR" && !last.isRead;
+  };
+
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center py-12">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-          <p className="text-muted-foreground">Chargement des messages...</p>
-        </div>
+      <div className="grid grid-cols-1 lg:grid-cols-[340px_1fr] gap-3">
+        <div className="yl-skel h-[420px]" style={{ borderRadius: 28 }} />
+        <div className="yl-skel h-[420px] hidden lg:block" style={{ borderRadius: 28 }} />
       </div>
     );
   }
 
   if (conversations.length === 0) {
     return (
-      <Card>
-        <CardContent className="py-12 text-center">
-          <MessageCircle className="h-16 w-16 mx-auto mb-4 text-muted-foreground" />
-          <h3 className="text-lg font-semibold mb-2">Aucun message</h3>
-          <p className="text-muted-foreground">
-            Vous n'avez pas encore de conversations avec des recruteurs.
-          </p>
-          <p className="text-sm text-muted-foreground mt-2">
-            Les recruteurs pourront vous contacter après avoir consulté votre
-            profil.
-          </p>
-        </CardContent>
-      </Card>
+      <div className="rounded-[28px] py-16 px-6 text-center" style={{ background: "var(--y-bg-soft)" }}>
+        <span className="w-14 h-14 mx-auto rounded-full flex items-center justify-center" style={{ background: "var(--y-bg-pure)", color: "var(--y-ink-3)" }}>
+          <MessageCircle className="h-6 w-6" />
+        </span>
+        <h3 className="mt-5 text-xl font-medium tracking-[-0.03em]" style={{ color: "var(--y-ink)" }}>Aucune conversation</h3>
+        <p className="mt-2 text-[14px] max-w-sm mx-auto" style={{ color: "var(--y-ink-3)" }}>
+          Quand un recruteur vous écrira à propos d&apos;une candidature, la conversation apparaîtra ici.
+        </p>
+      </div>
     );
   }
 
+  const typing = Object.values(isTyping).some(Boolean);
+
   return (
-    <div className="h-[calc(100vh-20rem)]">
-      <div className="flex h-full w-full gap-4">
-        {/* Sidebar - Liste des conversations */}
-        <div
-          className={`bg-card text-card-foreground flex flex-col gap-6 rounded-xl border py-6 pb-0 ${
-            showChat ? "hidden lg:flex" : "flex"
-          } w-full lg:w-96`}
-        >
-          <div className="grid auto-rows-min grid-rows-[auto_auto] items-start gap-1.5 px-6">
-            <div className="font-semibold font-display text-xl lg:text-2xl">
-              Conversations
-            </div>
-            <div className="text-muted-foreground text-sm relative col-span-2 mt-4 flex w-full items-center">
-              <IconSearch className="text-muted-foreground absolute start-4 size-4" />
-              <Input
-                placeholder="Rechercher..."
-                className="ps-10 h-9 w-full min-w-0 rounded-md border bg-transparent px-3 py-1 text-base shadow-xs transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-              />
-            </div>
+    <div className="grid grid-cols-1 lg:grid-cols-[340px_1fr] gap-3 h-[calc(100vh-9rem)] min-h-[520px]">
+      {/* ── Liste des conversations ── */}
+      <aside
+        className={`${showChat ? "hidden lg:flex" : "flex"} flex-col rounded-[28px] overflow-hidden`}
+        style={{ background: "var(--y-bg-pure)", boxShadow: "inset 0 0 0 1px var(--y-line)" }}
+      >
+        <div className="p-5 pb-3">
+          <div className="flex items-baseline justify-between">
+            <h2 className="text-xl font-medium tracking-[-0.03em]" style={{ color: "var(--y-ink)" }}>Conversations</h2>
+            <span className="text-[12px]" style={{ color: "var(--y-ink-3)" }}>{conversations.length}</span>
           </div>
-
-          <div className="flex-1 overflow-auto p-0">
-            <div className="block min-w-0 divide-y">
-              {filteredConversations.map((conversation) => {
-                const lastMessage = conversation.messages[0];
-                const isSelected = selectedConversation?.id === conversation.id;
-                const recruteurName = getRecruteurName(conversation.recruteur);
-
-                return (
-                  <div
-                    key={conversation.id}
-                    className={`group/item hover:bg-muted relative flex min-w-0 cursor-pointer items-center gap-4 px-6 py-4 ${
-                      isSelected ? "bg-muted" : ""
-                    }`}
-                    onClick={() => handleConversationSelect(conversation)}
-                  >
-                    <Avatar className="relative flex size-8 shrink-0 rounded-full overflow-visible md:size-10">
-                      <AvatarImage src={conversation.recruteur.logo || ""} />
-                      <AvatarFallback>
-                        {getInitials(recruteurName)}
-                      </AvatarFallback>
-                    </Avatar>
-                    <div className="min-w-0 grow">
-                      <div className="flex items-center justify-between">
-                        <span className="truncate text-sm font-medium">
-                          {recruteurName}
-                        </span>
-                        {lastMessage && (
-                          <span className="text-muted-foreground flex-none text-xs">
-                            {formatLastMessageTime(lastMessage.createdAt)}
-                          </span>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-2">
-                        {lastMessage && getStatusIcon(lastMessage)}
-                        <span className="text-muted-foreground truncate text-start text-sm">
-                          {lastMessage ? lastMessage.content : "Aucun message"}
-                        </span>
-                      </div>
-                      <div className="text-xs text-muted-foreground mt-1">
-                        {conversation.jobOffer.title}
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+          <div className="mt-4 relative">
+            <IconSearch className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4" style={{ color: "var(--y-ink-3)" }} />
+            <input
+              placeholder="Entreprise ou offre…"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full h-10 rounded-full pl-10 pr-4 text-[14px] outline-none focus:shadow-[inset_0_0_0_1.5px_var(--y-ink)]"
+              style={{ background: "var(--y-bg-soft)", color: "var(--y-ink)" }}
+            />
           </div>
         </div>
 
-        {/* Zone de chat principale */}
-        {selectedConversation && (
-          <div className={`grow ${showChat ? "flex" : "hidden lg:flex"}`}>
-            <div className="bg-background flex h-full w-full flex-col lg:border lg:rounded-xl">
-              {/* Header du chat */}
-              <div className="flex justify-between gap-4 p-4 border-b">
-                <div className="flex gap-4">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="size-10 p-0 lg:hidden"
-                    onClick={() => setShowChat(false)}
-                  >
-                    <IconArrowLeft className="h-4 w-4" />
-                  </Button>
-                  <Avatar className="relative flex size-8 shrink-0 rounded-full overflow-visible lg:size-10">
-                    <AvatarImage
-                      src={selectedConversation.recruteur.logo || ""}
-                    />
-                    <AvatarFallback>
-                      {getInitials(
-                        getRecruteurName(selectedConversation.recruteur)
-                      )}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div className="flex flex-col gap-1">
-                    <span className="text-sm font-semibold">
-                      {getRecruteurName(selectedConversation.recruteur)}
-                    </span>
-                    <span className="text-xs text-muted-foreground">
-                      {selectedConversation.jobOffer.title}
-                    </span>
-                    {selectedConversation.jobOffer.location && (
-                      <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                        <IconMapPin className="h-3 w-3" />
-                        <span>{selectedConversation.jobOffer.location}</span>
-                      </div>
+        <div className="flex-1 overflow-y-auto px-2 pb-2">
+          {filteredConversations.map((conversation) => {
+            const name = getRecruteurName(conversation.recruteur);
+            const lastMessage = conversation.messages?.[0];
+            const active = selectedConversation?.id === conversation.id;
+            const unread = isUnread(conversation) && !active;
+            return (
+              <button
+                key={conversation.id}
+                onClick={() => handleConversationSelect(conversation)}
+                className="w-full text-left flex items-start gap-3 rounded-[20px] p-3 transition-colors"
+                style={{ background: active ? "var(--y-bg-ink)" : "transparent" }}
+              >
+                <span
+                  className="w-11 h-11 rounded-full flex items-center justify-center text-[13px] font-semibold shrink-0"
+                  style={active ? { background: "var(--y-lime)", color: "var(--y-lime-ink)" } : { background: "var(--y-primary-50)", color: "var(--y-primary-700)" }}
+                >
+                  {getInitials(name)}
+                </span>
+                <span className="flex-1 min-w-0">
+                  <span className="flex items-center justify-between gap-2">
+                    <span className={`text-[14px] truncate ${unread ? "font-semibold" : "font-medium"}`} style={{ color: active ? "#fff" : "var(--y-ink)" }}>{name}</span>
+                    {lastMessage && (
+                      <span className="text-[11px] shrink-0" style={{ color: active ? "rgba(255,255,255,0.5)" : "var(--y-ink-3)" }}>
+                        {formatLastMessageTime(lastMessage.createdAt)}
+                      </span>
                     )}
-                  </div>
+                  </span>
+                  <span className="block text-[12px] truncate" style={{ color: active ? "var(--y-lime)" : "var(--y-primary-700)" }}>{conversation.jobOffer.title}</span>
+                  <span className="mt-1 flex items-center gap-2">
+                    <span className="flex-1 text-[13px] truncate" style={{ color: active ? "rgba(255,255,255,0.65)" : unread ? "var(--y-ink)" : "var(--y-ink-3)" }}>
+                      {lastMessage ? (lastMessage.senderType === "CANDIDAT" ? "Vous : " : "") + lastMessage.content : "Aucun message"}
+                    </span>
+                    {unread && <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: "var(--y-lime-600)" }} aria-label="Non lu" />}
+                  </span>
+                </span>
+              </button>
+            );
+          })}
+          {filteredConversations.length === 0 && (
+            <p className="px-3 py-6 text-center text-[13px]" style={{ color: "var(--y-ink-3)" }}>Aucun résultat pour « {searchTerm} »</p>
+          )}
+        </div>
+      </aside>
+
+      {/* ── Fil de discussion ── */}
+      <section
+        className={`${showChat ? "flex" : "hidden lg:flex"} flex-col rounded-[28px] overflow-hidden min-h-0`}
+        style={{ background: "var(--y-bg-pure)", boxShadow: "inset 0 0 0 1px var(--y-line)" }}
+      >
+        {selectedConversation ? (
+          <>
+            <header className="flex items-center gap-3 px-4 md:px-6 py-4" style={{ borderBottom: "1px solid var(--y-line)" }}>
+              <button
+                onClick={() => setShowChat(false)}
+                className="lg:hidden w-9 h-9 rounded-full flex items-center justify-center"
+                style={{ background: "var(--y-bg-soft)", color: "var(--y-ink)" }}
+                aria-label="Retour aux conversations"
+              >
+                <IconArrowLeft className="h-4 w-4" />
+              </button>
+              <span className="w-11 h-11 rounded-full flex items-center justify-center text-[13px] font-semibold shrink-0" style={{ background: "var(--y-bg-ink)", color: "var(--y-lime)" }}>
+                {getInitials(getRecruteurName(selectedConversation.recruteur))}
+              </span>
+              <div className="flex-1 min-w-0">
+                <div className="text-[15px] font-medium tracking-[-0.015em] truncate" style={{ color: "var(--y-ink)" }}>
+                  {getRecruteurName(selectedConversation.recruteur)}
                 </div>
-                <div className="flex gap-2">
-                  <Button variant="ghost" size="sm" className="size-9">
-                    <IconDots className="h-4 w-4" />
-                  </Button>
+                <div className="flex flex-wrap items-center gap-x-3 text-[12.5px]" style={{ color: "var(--y-ink-3)" }}>
+                  <a href={`/offres/${selectedConversation.jobOffer.id}`} className="inline-flex items-center gap-1 hover:underline" style={{ color: "var(--y-primary-700)" }}>
+                    <IconBriefcase className="h-3.5 w-3.5" />
+                    {selectedConversation.jobOffer.title}
+                  </a>
+                  {selectedConversation.jobOffer.location && (
+                    <span className="inline-flex items-center gap-1"><IconMapPin className="h-3.5 w-3.5" />{selectedConversation.jobOffer.location}</span>
+                  )}
                 </div>
               </div>
+              <span
+                className="hidden sm:inline-flex items-center gap-1.5 h-7 px-3 rounded-full text-[11px]"
+                style={{ background: "var(--y-bg-soft)", color: "var(--y-ink-3)" }}
+                title={isConnected ? "Connecté en temps réel" : "Non connecté"}
+              >
+                <span className="w-1.5 h-1.5 rounded-full" style={{ background: isConnected ? "var(--y-lime-600)" : "var(--y-ink-4)" }} />
+                {isConnected ? "En direct" : "Hors ligne"}
+              </span>
+            </header>
 
-              {/* Zone des messages */}
-              <div className="flex-1 overflow-y-auto p-4">
-                {messages.length === 0 ? (
-                  <div className="flex items-center justify-center h-full">
-                    <div className="text-center">
-                      <IconMessage className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
-                      <p className="text-muted-foreground">
-                        Aucun message pour le moment.
-                      </p>
-                      <p className="text-sm text-muted-foreground">
-                        Commencez la conversation !
-                      </p>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="flex flex-col space-y-4">
-                    {messages.map((message) => {
-                      const isOwn = message.senderType === "CANDIDAT";
-                      return (
-                        <div
-                          key={message.id}
-                          className={`flex ${
-                            isOwn ? "justify-end" : "justify-start"
-                          }`}
-                        >
+            <div className="flex-1 overflow-y-auto px-4 md:px-6 py-5" style={{ background: "linear-gradient(180deg, var(--y-bg) 0%, var(--y-bg-pure) 100%)" }}>
+              <div className="flex flex-col gap-2 max-w-3xl mx-auto">
+                {messages.map((message, i) => {
+                  const isOwn = message.senderType === "CANDIDAT";
+                  const prev = messages[i - 1];
+                  const newDay = !prev || new Date(prev.createdAt).toDateString() !== new Date(message.createdAt).toDateString();
+                  const grouped = !!prev && !newDay && prev.senderType === message.senderType;
+                  return (
+                    <div key={message.id}>
+                      {newDay && (
+                        <div className="flex justify-center my-3">
+                          <span className="text-[11px] font-mono uppercase tracking-[0.1em] px-3 py-1 rounded-full" style={{ background: "var(--y-bg-soft)", color: "var(--y-ink-3)" }}>
+                            {dayLabel(message.createdAt)}
+                          </span>
+                        </div>
+                      )}
+                      <div className={`flex ${isOwn ? "justify-end" : "justify-start"} ${grouped ? "" : "mt-2"}`}>
+                        <div className="max-w-[80%] md:max-w-[70%]">
                           <div
-                            className={`max-w-[70%] space-y-1 ${
-                              isOwn ? "items-end" : "items-start"
-                            }`}
+                            className={`px-4 py-2.5 text-[14.5px] leading-relaxed whitespace-pre-wrap break-words ${isOwn ? "rounded-[20px] rounded-br-md" : "rounded-[20px] rounded-bl-md"}`}
+                            style={isOwn ? { background: "var(--y-bg-ink)", color: "#fff" } : { background: "var(--y-bg-pure)", color: "var(--y-ink)", boxShadow: "inset 0 0 0 1px var(--y-line)" }}
                           >
-                            <div
-                              className={`inline-flex rounded-lg px-4 py-2 ${
-                                isOwn
-                                  ? "bg-primary text-primary-foreground"
-                                  : "bg-muted"
-                              }`}
-                            >
-                              <p className="text-sm whitespace-pre-wrap wrap-break-word">
-                                {message.content}
-                              </p>
-                            </div>
-                            <div
-                              className={`flex items-center gap-2 px-1 ${
-                                isOwn ? "justify-end" : "justify-start"
-                              }`}
-                            >
-                              <time className="text-muted-foreground text-xs">
-                                {formatTime(message.createdAt)}
-                              </time>
-                              {isOwn && getStatusIcon(message)}
-                            </div>
+                            {message.content}
+                          </div>
+                          <div className={`mt-1 flex items-center gap-1 text-[11px] ${isOwn ? "justify-end" : ""}`} style={{ color: "var(--y-ink-3)" }}>
+                            {formatTime(message.createdAt)}
+                            {isOwn && getStatusIcon(message)}
                           </div>
                         </div>
-                      );
-                    })}
-                    <div ref={messagesEndRef} />
-                  </div>
-                )}
-              </div>
-
-              {/* Zone de saisie */}
-              <div className="p-4 border-t">
-                {/* Indicateur de frappe */}
-                {Object.values(isTyping).some(Boolean) && (
-                  <div className="text-xs text-muted-foreground mb-2 flex items-center gap-2">
-                    <div className="flex gap-1">
-                      <span className="animate-bounce">.</span>
-                      <span
-                        className="animate-bounce"
-                        style={{ animationDelay: "0.1s" }}
-                      >
-                        .
-                      </span>
-                      <span
-                        className="animate-bounce"
-                        style={{ animationDelay: "0.2s" }}
-                      >
-                        .
-                      </span>
+                      </div>
                     </div>
-                    <span>Le recruteur est en train d'écrire</span>
+                  );
+                })}
+                {typing && (
+                  <div className="flex items-center gap-1.5 mt-2 px-4 py-3 w-fit rounded-[20px] rounded-bl-md" style={{ background: "var(--y-bg-pure)", boxShadow: "inset 0 0 0 1px var(--y-line)" }} aria-label="En train d'écrire">
+                    {[0, 1, 2].map((d) => (
+                      <span key={d} className="w-1.5 h-1.5 rounded-full animate-bounce" style={{ background: "var(--y-ink-3)", animationDelay: `${d * 120}ms` }} />
+                    ))}
                   </div>
                 )}
-                <div className="bg-muted relative flex items-center rounded-md border">
-                  <Input
-                    placeholder="Tapez votre message..."
-                    className="h-14 border-transparent bg-white pe-32 text-base shadow-transparent ring-transparent lg:pe-20"
-                    value={newMessage}
-                    onChange={(e) => {
-                      setNewMessage(e.target.value);
-                      handleTypingStart();
-                    }}
-                    onKeyPress={(e) => {
-                      if (e.key === "Enter" && !e.shiftKey) {
-                        e.preventDefault();
-                        handleTypingStop();
-                        handleSendMessage();
-                      }
-                    }}
-                    onBlur={handleTypingStop}
-                    disabled={isSending}
-                  />
-                  <div className="absolute end-4 flex items-center gap-2">
-                    {/* Indicateur de connexion Socket */}
-                    <div
-                      className={`h-2 w-2 rounded-full ${
-                        isConnected ? "bg-green-500" : "bg-red-500"
-                      }`}
-                      title={
-                        isConnected ? "Connecté en temps réel" : "Non connecté"
-                      }
-                    />
-                    <Button
-                      onClick={() => {
-                        handleTypingStop();
-                        handleSendMessage();
-                      }}
-                      className="h-9 px-4 py-2"
-                      disabled={!newMessage.trim() || isSending}
-                    >
-                      {isSending ? (
-                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                      ) : (
-                        <>
-                          <span className="hidden lg:inline">Envoyer</span>
-                          <IconSend className="inline lg:hidden h-4 w-4" />
-                        </>
-                      )}
-                    </Button>
-                  </div>
-                </div>
+                <div ref={messagesEndRef} />
               </div>
             </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                handleTypingStop();
+                handleSendMessage();
+              }}
+              className="p-3 md:p-4"
+              style={{ borderTop: "1px solid var(--y-line)" }}
+            >
+              <div className="flex items-end gap-2 max-w-3xl mx-auto">
+                <textarea
+                  rows={1}
+                  placeholder="Écrire un message…"
+                  value={newMessage}
+                  onChange={(e) => {
+                    setNewMessage(e.target.value);
+                    handleTypingStart();
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey) {
+                      e.preventDefault();
+                      handleTypingStop();
+                      handleSendMessage();
+                    }
+                  }}
+                  onBlur={handleTypingStop}
+                  aria-label="Votre message"
+                  className="flex-1 resize-none max-h-32 min-h-[48px] rounded-[24px] px-5 py-3 text-[14.5px] leading-relaxed outline-none focus:shadow-[inset_0_0_0_1.5px_var(--y-ink)]"
+                  style={{ background: "var(--y-bg-soft)", color: "var(--y-ink)" }}
+                />
+                <button
+                  type="submit"
+                  disabled={!newMessage.trim() || isSending}
+                  aria-label="Envoyer"
+                  className="w-12 h-12 rounded-full flex items-center justify-center shrink-0 transition-[filter,opacity] hover:brightness-95 disabled:opacity-40"
+                  style={{ background: "var(--y-lime)", color: "var(--y-lime-ink)" }}
+                >
+                  {isSending ? <span className="w-4 h-4 border-2 border-[var(--y-lime-ink)] border-t-transparent rounded-full animate-spin" /> : <IconSend className="h-5 w-5" />}
+                </button>
+              </div>
+              <p className="mt-2 text-center text-[11px]" style={{ color: "var(--y-ink-4)" }}>Entrée pour envoyer · Maj + Entrée pour aller à la ligne</p>
+            </form>
+          </>
+        ) : (
+          <div className="flex-1 flex items-center justify-center text-[14px]" style={{ color: "var(--y-ink-3)" }}>
+            Choisissez une conversation
           </div>
         )}
-      </div>
+      </section>
     </div>
-  );
-}
-
-function IconMessage({ className }: { className?: string }) {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-    >
-      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
-    </svg>
   );
 }

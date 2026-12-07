@@ -2,144 +2,129 @@
 
 import Link from "next/link";
 import { motion } from "framer-motion";
+import { Check, BookOpen, Users, Megaphone, ArrowUpRight } from "lucide-react";
 import { PaymentButton } from "@/components/shared/PaymentButton";
 import { PLAN_LIST, type PlanId } from "@/lib/plans";
-import { cn } from "@/lib/utils";
-import { BookOpen, Users, Megaphone, ChevronRight } from "lucide-react";
+import { SectionHeading, PillLink, reveal } from "@/components/public/ui";
 
+// Les trois autres offres, détaillées sur /tarifs (onglet ouvert via ?tab=)
 const OTHER_PILLARS = [
-  {
-    icon: BookOpen,
-    title: "CVthèque Premium",
-    description: "Accédez à la base de talents panafricaine. À partir de 10 000 FCFA / mois.",
-    href: "/tarifs?tab=cvtheque",
-    color: "bg-blue-50 border-blue-200",
-    iconColor: "text-blue-600",
-  },
-  {
-    icon: Users,
-    title: "Recrutement à succès",
-    description: "Cabinet digital : vous ne payez qu'à la réussite. Dès 150 000 FCFA.",
-    href: "/tarifs?tab=recrutement",
-    color: "bg-amber-50 border-amber-200",
-    iconColor: "text-amber-600",
-  },
-  {
-    icon: Megaphone,
-    title: "Publicité RH",
-    description: "Offres sponsorisées, bannières, newsletter RH. Dès 10 000 FCFA.",
-    href: "/tarifs?tab=publicite",
-    color: "bg-green-50 border-green-200",
-    iconColor: "text-green-600",
-  },
+  { icon: BookOpen, title: "CVthèque Premium", description: "Accédez à la base de talents panafricaine.", from: "Dès 10 000 FCFA / mois", href: "/tarifs?tab=cvtheque" },
+  { icon: Users, title: "Recrutement à succès", description: "Notre équipe recrute pour vous, paiement à la réussite.", from: "Dès 150 000 FCFA", href: "/tarifs?tab=recrutement" },
+  { icon: Megaphone, title: "Publicité RH", description: "Offres sponsorisées, bannières, newsletter RH.", from: "Dès 10 000 FCFA", href: "/tarifs?tab=publicite" },
 ];
+
+const btnBase =
+  "w-full h-11 rounded-full text-[12px] font-mono uppercase tracking-[0.08em] font-medium flex items-center justify-center gap-2 transition-[filter,transform] hover:brightness-95 hover:-translate-y-0.5 disabled:opacity-60";
 
 export function PricingSection() {
   return (
-    <div className="mt-16 md:mt-20">
-      <section className="py-12 md:py-20">
-        <div className="container mx-auto px-4">
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-            viewport={{ once: true }}
-            className="text-center mb-12 md:mb-16"
-          >
-            <h3 className="text-lg md:text-xl font-bold text-[#a590ff] mb-2">Tarifs ATS SaaS</h3>
-            <h2 className="text-3xl md:text-5xl font-bold mb-4">Des plans adaptés à vos besoins</h2>
-            <p className="text-gray-600 text-base md:text-lg">Commencez gratuitement, évoluez quand vous êtes prêt</p>
-          </motion.div>
+    <section id="tarifs" className="mt-24 md:mt-32 px-5 md:px-12 lg:px-20 scroll-mt-28">
+      <div className="max-w-7xl mx-auto">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
+          <SectionHeading
+            eyebrow="Tarifs"
+            title="Des tarifs simples,"
+            muted="en FCFA"
+            description="Commencez gratuitement, passez à la formule supérieure quand vous en avez besoin. Paiement par Mobile Money ou carte."
+          />
+          <PillLink href="/tarifs" variant="outline" className="self-start md:self-auto">Tous les tarifs</PillLink>
+        </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 max-w-7xl mx-auto">
-            {PLAN_LIST.map((plan, index) => (
+        {/* Formules ATS */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-stretch">
+          {PLAN_LIST.map((plan, i) => {
+            const dark = !!plan.popular;
+            const ink = dark ? "#fff" : "var(--y-ink)";
+            const sub = dark ? "rgba(255,255,255,0.65)" : "var(--y-ink-3)";
+            return (
               <motion.div
                 key={plan.id}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: index * 0.1 }}
-                viewport={{ once: true }}
-                className={cn(
-                  "rounded-2xl p-8 transition-shadow relative",
-                  plan.popular
-                    ? "shadow-2xl scale-105 bg-white border-2 border-[#a590ff]"
-                    : "bg-white shadow-lg border border-gray-200 hover:shadow-xl"
-                )}
+                {...reveal(i * 0.06)}
+                className="relative flex flex-col rounded-3xl p-7"
+                style={{
+                  background: dark ? "var(--y-bg-ink)" : "var(--y-bg-pure)",
+                  boxShadow: dark ? "var(--y-shadow-lg)" : "inset 0 0 0 1px var(--y-line)",
+                }}
               >
-                {plan.popular && (
-                  <div className="absolute -top-4 left-1/2 -translate-x-1/2 bg-[#a590ff] text-white px-4 py-1 rounded-full text-sm font-bold">
-                    Populaire
-                  </div>
-                )}
-                <h3 className="text-2xl font-bold mb-2">{plan.name}</h3>
-                <p className="text-gray-600 mb-6">{plan.description}</p>
-                <div className="mb-6">
-                  {plan.price === 0 ? (
-                    <span className="text-5xl font-bold">Gratuit</span>
-                  ) : (
-                    <>
-                      <span className="text-4xl md:text-5xl font-bold">
-                        {plan.price.toLocaleString("fr-FR")} FCFA
-                      </span>
-                      <span>/{plan.period}</span>
-                    </>
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-xl font-medium tracking-[-0.03em]" style={{ color: ink }}>{plan.name}</h3>
+                  {plan.popular && (
+                    <span className="text-[10px] font-mono uppercase tracking-[0.1em] font-medium px-2.5 py-1 rounded-full" style={{ background: "var(--y-lime)", color: "var(--y-lime-ink)" }}>
+                      Populaire
+                    </span>
                   )}
                 </div>
-                <ul className="space-y-4 mb-8">
-                  {plan.features.map((item) => (
-                    <li key={item} className="flex items-start gap-2">
-                      <span className="text-[#a590ff] mt-1">✓</span>
-                      <span>{item}</span>
+                <p className="mt-1.5 text-sm min-h-[40px]" style={{ color: sub }}>{plan.description}</p>
+
+                <div className="mt-6 flex items-baseline gap-1.5">
+                  <span className="text-4xl font-medium tracking-[-0.045em]" style={{ color: ink }}>
+                    {plan.price === 0 ? "Gratuit" : plan.price.toLocaleString("fr-FR")}
+                  </span>
+                  {plan.price > 0 && (
+                    <span className="text-sm" style={{ color: sub }}>FCFA / {plan.period}</span>
+                  )}
+                </div>
+
+                <ul className="mt-6 pt-6 flex flex-col gap-3 flex-1" style={{ borderTop: `1px solid ${dark ? "rgba(255,255,255,0.12)" : "var(--y-line)"}` }}>
+                  {plan.features.map((f) => (
+                    <li key={f} className="flex items-start gap-2.5">
+                      <span
+                        className="w-4 h-4 rounded-full flex items-center justify-center shrink-0 mt-0.5"
+                        style={{ background: dark ? "var(--y-lime)" : "var(--y-primary-50)", color: dark ? "var(--y-lime-ink)" : "var(--y-primary-700)" }}
+                      >
+                        <Check size={10} strokeWidth={3} />
+                      </span>
+                      <span className="text-[13px]" style={{ color: dark ? "rgba(255,255,255,0.85)" : "var(--y-ink-2)" }}>{f}</span>
                     </li>
                   ))}
                 </ul>
-                {plan.id === "decouverte" ? (
-                  <Link href="/auth/recruteur/register">
-                    <button className="w-full py-3 px-6 bg-gray-100 hover:bg-gray-200 rounded-lg font-semibold transition-colors">
-                      Commencer gratuitement
-                    </button>
-                  </Link>
-                ) : (
-                  <PaymentButton planId={plan.id as Exclude<PlanId, "decouverte">}>
-                    S'abonner
-                  </PaymentButton>
-                )}
-              </motion.div>
-            ))}
-          </div>
 
-          {/* 3 autres piliers */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
-            viewport={{ once: true }}
-            className="mt-16"
-          >
-            <div className="text-center mb-8">
-              <h3 className="text-2xl font-bold text-gray-900">Découvrez aussi nos autres services</h3>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 max-w-5xl mx-auto">
-              {OTHER_PILLARS.map((pillar) => (
-                <Link key={pillar.title} href={pillar.href}>
-                  <div className={`rounded-xl p-5 border-2 ${pillar.color} hover:shadow-md transition-all group cursor-pointer`}>
-                    <div className="flex items-center gap-3 mb-3">
-                      <div className="w-9 h-9 bg-white rounded-lg flex items-center justify-center shadow-sm">
-                        <pillar.icon className={`w-5 h-5 ${pillar.iconColor}`} />
-                      </div>
-                      <h4 className="font-bold text-gray-900 text-sm">{pillar.title}</h4>
-                    </div>
-                    <p className="text-xs text-gray-600 mb-3">{pillar.description}</p>
-                    <span className="text-xs font-semibold text-[#a590ff] flex items-center gap-1 group-hover:gap-2 transition-all">
-                      Voir les tarifs <ChevronRight className="w-3 h-3" />
-                    </span>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          </motion.div>
+                <div className="mt-8">
+                  {plan.id === "decouverte" ? (
+                    <Link href="/auth/recruteur/register" className={btnBase} style={{ background: "var(--y-bg-soft)", color: "var(--y-ink)" }}>
+                      Commencer gratuitement
+                    </Link>
+                  ) : (
+                    <PaymentButton
+                      planId={plan.id as Exclude<PlanId, "decouverte">}
+                      className={btnBase}
+                      style={dark ? { background: "var(--y-lime)", color: "var(--y-lime-ink)" } : { background: "var(--y-bg-soft)", color: "var(--y-ink)" }}
+                    >
+                      S&apos;abonner
+                    </PaymentButton>
+                  )}
+                </div>
+              </motion.div>
+            );
+          })}
         </div>
-      </section>
-    </div>
+
+        {/* Autres offres */}
+        <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-4">
+          {OTHER_PILLARS.map((p, i) => (
+            <motion.div key={p.title} {...reveal(i * 0.06)}>
+              <Link
+                href={p.href}
+                className="group flex items-center gap-4 h-full rounded-3xl p-5 transition-transform hover:-translate-y-0.5"
+                style={{ background: "var(--y-bg-soft)" }}
+              >
+                <span className="w-11 h-11 rounded-full flex items-center justify-center shrink-0" style={{ background: "var(--y-bg-pure)", color: "var(--y-primary-700)" }}>
+                  <p.icon size={18} />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="text-[15px] font-medium tracking-[-0.02em]" style={{ color: "var(--y-ink)" }}>{p.title}</div>
+                  <div className="text-[13px] mt-0.5" style={{ color: "var(--y-ink-3)" }}>{p.description}</div>
+                  <div className="text-[11px] font-mono uppercase tracking-[0.08em] mt-1.5" style={{ color: "var(--y-primary-700)" }}>{p.from}</div>
+                </div>
+                <span className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-transform group-hover:rotate-45" style={{ background: "var(--y-ink)", color: "#fff" }}>
+                  <ArrowUpRight size={14} />
+                </span>
+              </Link>
+            </motion.div>
+          ))}
+        </div>
+      </div>
+    </section>
   );
 }

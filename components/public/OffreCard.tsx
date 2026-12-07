@@ -2,14 +2,12 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { MapPin, Briefcase, Wallet, BarChart2, Globe, Clock, Bookmark, ArrowRight } from "lucide-react";
+import { MapPin, Briefcase, Wallet, BarChart2, Clock, ArrowUpRight } from "lucide-react";
 
 const GRADIENTS = [
   "linear-gradient(135deg, #a590ff 0%, #7c5cbf 100%)",
-  "linear-gradient(135deg, #ffc480 0%, #d97706 100%)",
-  "linear-gradient(135deg, #80c8ff 0%, #2563eb 100%)",
-  "linear-gradient(135deg, #80e0c1 0%, #16a34a 100%)",
-  "linear-gradient(135deg, #ff9aa2 0%, #be185d 100%)",
+  "linear-gradient(135deg, #3A3748 0%, #13111C 100%)",
+  "linear-gradient(135deg, #8c74ff 0%, #4a2ec2 100%)",
 ];
 
 const initials = (s: string) =>
@@ -50,10 +48,12 @@ export function OffreCard({ offre, index = 0, onPreview }: Props) {
       : false
   );
 
+  const cur = !offre.salaryCurrency || offre.salaryCurrency === "XOF" ? "FCFA" : offre.salaryCurrency;
+  const k = (n: number) => (n >= 1_000_000 ? `${(n / 1_000_000).toFixed(1).replace(".0", "").replace(".", ",")}M` : `${Math.round(n / 1000)}k`);
   const salaryStr = offre.salaryMin && offre.salaryMax
-    ? `${(offre.salaryMin / 1000).toFixed(0)}k – ${(offre.salaryMax / 1000).toFixed(0)}k ${offre.salaryCurrency ?? "XOF"}`
+    ? `${k(offre.salaryMin)} – ${k(offre.salaryMax)} ${cur}`
     : offre.salaryMin
-      ? `${(offre.salaryMin / 1000).toFixed(0)}k ${offre.salaryCurrency ?? "XOF"}`
+      ? `Dès ${k(offre.salaryMin)} ${cur}`
       : null;
 
   const postedStr = offre.createdAt
@@ -80,11 +80,11 @@ export function OffreCard({ offre, index = 0, onPreview }: Props) {
       <div
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
-        className="rounded-2xl p-5 transition-all duration-200 cursor-pointer h-full flex flex-col"
+        className="@container rounded-3xl p-6 transition-all duration-200 cursor-pointer h-full flex flex-col"
         style={{
           background: "var(--y-bg-pure)",
           boxShadow: hovered
-            ? "0 12px 28px -12px rgba(124,92,191,0.30), 0 4px 10px -4px rgba(20,18,32,0.06), inset 0 0 0 1.5px var(--y-primary)"
+            ? "var(--y-shadow-lg), inset 0 0 0 1.5px var(--y-ink)"
             : "inset 0 0 0 1px var(--y-line)",
           transform: hovered ? "translateY(-2px)" : "none",
         }}
@@ -92,21 +92,17 @@ export function OffreCard({ offre, index = 0, onPreview }: Props) {
         {/* Header */}
         <div className="flex gap-3.5 items-start">
           {/* Avatar */}
-          <div
-            className="w-12 h-12 rounded-xl flex items-center justify-center text-white font-semibold text-sm shrink-0"
-          // style={{ background: grad }}
-          >
-            {offre.logo ? (<div>
-              <img
-                src={offre.logo}
-                className="w-full h-full object-cover rounded-xl"
-              />
-            </div>) : (<div><img
-              src='/img/empty-offre.png'
-              className="w-full h-full object-cover rounded-xl"
-            /></div>)}
-            {/* {initials(offre.company ?? "?")} */}
-          </div>
+          {offre.logo ? (
+            <img src={offre.logo} alt="" className="w-12 h-12 rounded-2xl object-cover shrink-0" />
+          ) : (
+            <span
+              className="w-12 h-12 rounded-2xl flex items-center justify-center text-white font-semibold text-[15px] shrink-0"
+              style={{ background: grad }}
+              aria-hidden="true"
+            >
+              {initials(offre.company ?? offre.title ?? "?")}
+            </span>
+          )}
 
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
@@ -121,32 +117,12 @@ export function OffreCard({ offre, index = 0, onPreview }: Props) {
                   </span>
                 </>
               )}
-              {isNew && (
-                <span
-                  className="text-[10px] font-medium px-2 py-0.5 rounded-full flex items-center gap-1"
-                  style={{ background: "var(--y-primary-50)", color: "var(--y-primary-700)" }}
-                >
-                  <span className="w-1.5 h-1.5 rounded-full" style={{ background: "var(--y-primary)" }} />
-                  Nouveau
-                </span>
-              )}
             </div>
-            <h3 className="mt-1.5 text-[17px] font-semibold tracking-tight" style={{ color: "var(--y-ink)", letterSpacing: "-0.015em" }}>
+            <h3 className="mt-1.5 text-lg font-medium" style={{ color: "var(--y-ink)", letterSpacing: "-0.025em" }}>
               {offre.title}
             </h3>
           </div>
 
-          {/* Bookmark */}
-          <button
-            className="w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition-colors"
-            style={{
-              background: hovered ? "var(--y-primary-50)" : "var(--y-bg)",
-              color: hovered ? "var(--y-primary-700)" : "var(--y-ink-3)",
-            }}
-            onClick={(e) => { e.preventDefault(); e.stopPropagation(); }}
-          >
-            <Bookmark size={14} />
-          </button>
         </div>
 
         {/* Tags */}
@@ -175,14 +151,30 @@ export function OffreCard({ offre, index = 0, onPreview }: Props) {
           className="flex items-center justify-between mt-auto pt-3.5"
           style={{ borderTop: "1px dashed var(--y-line-2)" }}
         >
-          <div className="flex items-center gap-2 text-xs" style={{ color: "var(--y-ink-3)" }}>
-            {postedStr && <><Clock size={11} /> {postedStr}</>}
+          <div className="flex items-center gap-2 text-xs whitespace-nowrap" style={{ color: "var(--y-ink-3)" }}>
+            {postedStr && <><Clock size={11} className="shrink-0" /> {postedStr}</>}
+            {isNew && (
+              <span
+                className="ml-1 text-[10px] font-medium px-2 py-0.5 rounded-full inline-flex items-center gap-1"
+                style={{ background: "var(--y-lime)", color: "var(--y-lime-ink)" }}
+              >
+                <span className="w-1.5 h-1.5 rounded-full" style={{ background: "var(--y-lime-ink)" }} />
+                Nouveau
+              </span>
+            )}
           </div>
           <span
-            className="text-sm font-medium flex items-center gap-1"
-            style={{ color: "var(--y-primary-700)" }}
+            className="text-[11.5px] font-mono uppercase tracking-[0.08em] font-medium flex items-center gap-2 whitespace-nowrap shrink-0"
+            style={{ color: "var(--y-ink)" }}
+            aria-label="Voir l'offre"
           >
-            Voir l&apos;offre <ArrowRight size={13} />
+            <span className="hidden @[320px]:inline">Voir l&apos;offre</span>
+            <span
+              className="w-7 h-7 rounded-full flex items-center justify-center transition-colors"
+              style={{ background: hovered ? "var(--y-lime)" : "var(--y-ink)", color: hovered ? "var(--y-lime-ink)" : "#fff" }}
+            >
+              <ArrowUpRight size={13} />
+            </span>
           </span>
         </div>
       </div>

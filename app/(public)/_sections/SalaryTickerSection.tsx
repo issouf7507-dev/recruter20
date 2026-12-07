@@ -24,18 +24,18 @@ export function SalaryTickerSection() {
       href="/offres"
       aria-label="Voir toutes les offres"
       className="yl-marquee group relative block overflow-hidden select-none"
-      style={{ background: "var(--y-bg-ink)" }}
+      style={{ background: "var(--y-bg)" }}
     >
       {/* Dégradés de fondu aux extrémités */}
-      <div className="pointer-events-none absolute inset-y-0 left-0 w-16 z-10" style={{ background: "linear-gradient(90deg, var(--y-bg-ink), transparent)" }} />
-      <div className="pointer-events-none absolute inset-y-0 right-0 w-16 z-10" style={{ background: "linear-gradient(270deg, var(--y-bg-ink), transparent)" }} />
+      <div className="pointer-events-none absolute inset-y-0 left-0 w-16 z-10" style={{ background: "linear-gradient(90deg, var(--y-bg), transparent)" }} />
+      <div className="pointer-events-none absolute inset-y-0 right-0 w-16 z-10" style={{ background: "linear-gradient(270deg, var(--y-bg), transparent)" }} />
 
-      <div className="yl-marquee-track py-3.5">
+      <div className="yl-marquee-track py-6">
         {items.map((it, i) => (
           <span key={i} className="flex items-center gap-3 px-6 whitespace-nowrap text-sm">
             <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: "var(--y-primary)" }} />
-            <span className="font-medium" style={{ color: "#fff" }}>{it.title}</span>
-            <span className="font-semibold tabular-nums" style={{ color: "var(--y-primary)" }}>{it.salary}</span>
+            <span className="font-medium" style={{ color: "var(--y-ink-3)" }}>{it.title}</span>
+            <span className="font-semibold tabular-nums" style={{ color: "var(--y-ink)" }}>{it.salary}</span>
           </span>
         ))}
       </div>

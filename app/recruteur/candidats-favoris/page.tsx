@@ -1,48 +1,17 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { SiteHeader } from "@/components/site-header";
-import {
-  IconUser,
-  IconCalendar,
-  IconEye,
-  IconCheck,
-  IconX,
-  IconMapPin,
-  IconBriefcase,
-  IconSearch,
-  IconFilter,
-  IconFileText,
-  IconMail,
-  IconPhone,
-  IconClock,
-  IconMessage,
-  IconHeart,
-} from "@tabler/icons-react";
+import { useMemo, useState } from "react";
+import { IconEye, IconMapPin, IconMessage, IconStarFilled, IconStar, IconFileText } from "@tabler/icons-react";
 import { useSession } from "@/lib/auth-client";
-import { useRecruteurByUserId } from "@/lib/hooks/use-recruteurs";
+import { useRecruteurByUserId, useCollaborateurByUserId } from "@/lib/hooks/use-recruteurs";
 import { useCandidatures } from "@/lib/hooks/use-candidatures";
-import { Star } from "lucide-react";
 import { toast } from "sonner";
+import { SiteHeader } from "@/components/site-header";
+import { CandidatProfilDialog } from "@/components/recruteur/CandidatProfilDialog";
+import {
+  RecPageIntro, RecTabs, RecSearch, RecStatus, RecAvatar, RecEmpty, RecSkeletonList,
+  recBtn, recBtnStyle, recCard, recCardStyle, depuis,
+} from "@/components/recruteur/ui";
 
 interface CandidatureRecruteur {
   id: string;
@@ -114,567 +83,152 @@ interface CandidatureRecruteur {
     }[];
   };
 }
+type Filtre = "all" | "EN_ATTENTE" | "EN_REVISION" | "ACCEPTE" | "REFUSE";
+
 export default function CandidatsFavorisPage() {
   const [searchTerm, setSearchTerm] = useState("");
-  const [filterStatut, setFilterStatut] = useState("all");
-  const [filterOffre, setFilterOffre] = useState("all");
+  const [filterStatut, setFilterStatut] = useState<Filtre>("all");
+  const [profilId, setProfilId] = useState<string | null>(null);
 
-  const router = useRouter();
-  const { data: session, isPending: isSessionLoading } = useSession();
+  const { data: session } = useSession();
   const { data: recruteur } = useRecruteurByUserId(session?.user?.id);
-  const recruteurId = recruteur?.id;
+  const { data: collaborateur } = useCollaborateurByUserId(session?.user?.id);
+  const recruteurId = recruteur?.id ?? collaborateur?.recruteurId;
 
-  const {
-    candidaturesFavorites,
-    updateStatusCandidature,
-    updateFavoriteCandidature,
-    candidaturesRecruteur,
-    isLoading,
-    refetchRecruteur,
-    createConversation,
-  } = useCandidatures(recruteurId);
-
-  console.log("candidaturesRecruteur", candidaturesRecruteur);
-  console.log("candidaturesFavorites", candidaturesFavorites);
+  const { candidaturesFavorites, updateFavoriteCandidature, isLoading, createConversation } = useCandidatures(recruteurId);
+  const favoris = useMemo(() => (candidaturesFavorites ?? []) as CandidatureRecruteur[], [candidaturesFavorites]);
 
   const handleContactCandidat = (candidatId: string, jobOfferId: string) => {
     if (!recruteurId) {
-      toast.error("Erreur: Recruteur non trouvé");
+      toast.error("Erreur : recruteur introuvable");
       return;
     }
-
-    createConversation.mutate({
-      candidatId,
-      jobOfferId,
-      recruteurId: recruteurId,
-    });
+    createConversation.mutate({ candidatId, jobOfferId, recruteurId });
   };
 
-  const getStatutBadge = (statut: string) => {
-    switch (statut) {
-      case "disponible":
-        return (
-          <Badge className="bg-green-100 text-green-800">Disponible</Badge>
-        );
-      case "en-postule":
-        return (
-          <Badge className="bg-yellow-100 text-yellow-800">En postule</Badge>
-        );
-      case "embauche":
-        return <Badge className="bg-blue-100 text-blue-800">Embauché</Badge>;
-      default:
-        return <Badge variant="secondary">{statut}</Badge>;
-    }
-  };
+  const retirer = (c: CandidatureRecruteur) =>
+    updateFavoriteCandidature.mutate(
+      { id: c.id, favorite: false },
+      { onSuccess: () => toast.success(`${c.candidat.prenom} ${c.candidat.nom} retiré·e des favoris`) }
+    );
 
-  const getInitials = (nom: string) => {
-    return nom
-      .split(" ")
-      .map((n) => n[0])
-      .join("")
-      .toUpperCase();
-  };
-
-  const filteredCandidats = candidaturesFavorites?.filter(
-    (candidature: CandidatureRecruteur) => {
-      const matchesSearch =
-        candidature.candidat.nom
-          .toLowerCase()
-          .includes(searchTerm.toLowerCase()) ||
-        candidature.candidat.prenom
-          .toLowerCase()
-          .includes(searchTerm.toLowerCase()) ||
-        candidature.jobOffer.title
-          .toLowerCase()
-          .includes(searchTerm.toLowerCase());
-
-      const matchesStatut =
-        filterStatut === "all" || candidature.status === filterStatut;
-      // const matchesOffre =
-      //   filterOffre === "all" || candidature.jobOffer.title === filterOffre;
-      return matchesSearch && matchesStatut;
-    }
-  );
+  const base = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+    return favoris.filter(
+      (c) => !q || `${c.candidat.prenom} ${c.candidat.nom}`.toLowerCase().includes(q) || c.jobOffer.title.toLowerCase().includes(q)
+    );
+  }, [favoris, searchTerm]);
+  const count = (st: string) => base.filter((c) => c.status === st).length;
+  const filtered = filterStatut === "all" ? base : base.filter((c) => c.status === filterStatut);
 
   return (
     <>
-      <SiteHeader />
-      <div className="flex flex-1 flex-col">
-        <div className="@container/main flex flex-1 flex-col gap-2">
-          <div className="flex flex-col gap-4 py-4 md:gap-6 md:py-6">
-            <div className="px-4 lg:px-6">
-              {/* Header */}
-              <div className="mb-6">
-                <h1 className="text-2xl font-bold flex items-center gap-2">
-                  Candidats favoris
-                </h1>
-                <p className="text-muted-foreground mt-2">
-                  Gérez vos candidats préférés et suivez leur activité
-                </p>
-              </div>
+      <SiteHeader title="Candidats favoris" />
+      <div className="max-w-6xl mx-auto px-4 lg:px-8 py-8 lg:py-10">
+        <RecPageIntro
+          eyebrow="Candidats favoris"
+          title={favoris.length === 0 ? "Aucun favori" : `${favoris.length} candidat${favoris.length > 1 ? "s" : ""} mis de côté,`}
+          muted={favoris.length === 0 ? "pour l'instant." : "à garder sous la main."}
+        />
 
-              {/* Statistiques */}
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-                <Card>
-                  <CardContent className="p-4">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <p className="text-sm text-muted-foreground">
-                          Total favoris
-                        </p>
-                        <p className="text-2xl font-bold">
-                          {candidaturesFavorites?.length}
-                        </p>
-                      </div>
-                      <IconHeart className="h-8 w-8 " />
-                    </div>
-                  </CardContent>
-                </Card>
-                <Card>
-                  <CardContent className="p-4">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <p className="text-sm text-muted-foreground">
-                          Disponibles
-                        </p>
-                        <p className="text-2xl font-bold ">
-                          {
-                            candidaturesFavorites?.filter(
-                              (c: CandidatureRecruteur) =>
-                                c.status === "EN_ATTENTE"
-                            ).length
-                          }
-                        </p>
-                      </div>
-                      <IconUser className="h-8 w-8 " />
-                    </div>
-                  </CardContent>
-                </Card>
-                <Card>
-                  <CardContent className="p-4">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <p className="text-sm text-muted-foreground">
-                          En postule
-                        </p>
-                        <p className="text-2xl font-bold ">
-                          {
-                            candidaturesFavorites?.filter(
-                              (c: CandidatureRecruteur) =>
-                                c.status === "EN_REVISION"
-                            ).length
-                          }
-                        </p>
-                      </div>
-                      <IconBriefcase className="h-8 w-8 " />
-                    </div>
-                  </CardContent>
-                </Card>
-                <Card>
-                  <CardContent className="p-4">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <p className="text-sm text-muted-foreground">
-                          Embauchés
-                        </p>
-                        <p className="text-2xl font-bold ">
-                          {
-                            candidaturesFavorites?.filter(
-                              (c: CandidatureRecruteur) =>
-                                c.status === "ACCEPTE"
-                            ).length
-                          }
-                        </p>
-                      </div>
-                      <IconHeart className="h-8 w-8 " />
-                    </div>
-                  </CardContent>
-                </Card>
-              </div>
-
-              {/* Filtres et recherche */}
-              <Card className="mb-6">
-                <CardContent className="p-4">
-                  <div className="flex flex-col md:flex-row gap-4">
-                    <div className="flex-1">
-                      <div className="relative">
-                        <IconSearch className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                        <Input
-                          placeholder="Rechercher par nom ou titre..."
-                          className="pl-10"
-                          value={searchTerm}
-                          onChange={(e) => setSearchTerm(e.target.value)}
-                        />
-                      </div>
-                    </div>
-                    <div className="flex gap-2">
-                      <Select
-                        value={filterStatut}
-                        onValueChange={setFilterStatut}
-                      >
-                        <SelectTrigger className="w-[180px]">
-                          <SelectValue placeholder="Statut" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="all">Tous les statuts</SelectItem>
-                          <SelectItem value="EN_ATTENTE">En attente</SelectItem>
-                          <SelectItem value="EN_REVISION">
-                            En revision
-                          </SelectItem>
-                          <SelectItem value="ACCEPTE">Accepté</SelectItem>
-                          <SelectItem value="REFUSE">Refusé</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      {/* <Select
-                        value={filterOffre}
-                        onValueChange={setFilterOffre}
-                      >
-                        <SelectTrigger className="w-[200px]">
-                          <SelectValue placeholder="Offre" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="all">
-                            Toutes les compétences
-                          </SelectItem>
-                          {competencesUniques.map((competence) => (
-                            <SelectItem key={competence} value={competence}>
-                              {competence}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select> */}
-                      <Button variant="outline" size="icon">
-                        <IconFilter className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              {/* Liste des candidats favoris */}
-              <div className="space-y-4">
-                {filteredCandidats?.length === 0 ? (
-                  <Card>
-                    <CardContent className="p-8 text-center">
-                      <IconHeart className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                      <h3 className="text-lg font-semibold mb-2">
-                        Aucun candidat favori trouvé
-                      </h3>
-                      <p className="text-muted-foreground mb-4">
-                        {searchTerm ||
-                        filterStatut !== "all" ||
-                        filterOffre !== "all"
-                          ? "Aucun candidat ne correspond à vos critères de recherche."
-                          : "Vous n'avez pas encore ajouté de candidats à vos favoris."}
-                      </p>
-                    </CardContent>
-                  </Card>
-                ) : (
-                  filteredCandidats?.map(
-                    (candidature: CandidatureRecruteur) => (
-                      <Card
-                        key={candidature.id}
-                        className="hover:shadow-md transition-shadow"
-                      >
-                        <CardHeader>
-                          <div className="flex items-start justify-between">
-                            <div className="flex items-start gap-4">
-                              <Avatar className="h-12 w-12">
-                                <AvatarImage
-                                  src={candidature.candidat.image || ""}
-                                />
-                                <AvatarFallback>
-                                  {getInitials(candidature.candidat.nom)}
-                                </AvatarFallback>
-                              </Avatar>
-                              <div className="flex-1">
-                                <div className="flex items-center gap-2 mb-2">
-                                  <CardTitle className="text-lg">
-                                    {candidature.candidat.nom}{" "}
-                                    {candidature.candidat.prenom}
-                                  </CardTitle>
-                                  {getStatutBadge(candidature.status)}
-                                </div>
-                                <CardDescription className="space-y-1">
-                                  <div className="flex items-center gap-4 text-sm">
-                                    <span className="flex items-center gap-1">
-                                      <IconBriefcase className="h-4 w-4" />
-                                      {candidature.jobOffer.title} -{" "}
-                                      {candidature.jobOffer.company}
-                                    </span>
-                                    <span className="flex items-center gap-1">
-                                      <IconMapPin className="h-4 w-4" />
-                                      {candidature.jobOffer.location}
-                                    </span>
-                                    <span className="flex items-center gap-1">
-                                      <IconCalendar className="h-4 w-4" />
-                                      {candidature.createdAt}
-                                    </span>
-                                  </div>
-                                  <div className="flex items-center gap-4 text-sm">
-                                    {/* <span>
-                                      Expérience:{" "}
-                                      {candidature.jobOffer.experience}
-                                    </span> */}
-                                    <span className="flex items-center gap-1">
-                                      <IconPhone className="h-4 w-4" />
-                                      {candidature.candidat.telephone}
-                                    </span>
-                                    <span className="flex items-center gap-1">
-                                      <IconMail className="h-4 w-4" />
-                                      {candidature.candidat.user.email}
-                                    </span>
-                                  </div>
-                                </CardDescription>
-                              </div>
-                            </div>
-                            <div className="flex gap-2">
-                              <div>
-                                {/* <Star className="h-4 w-4 text-yellow-500 fill-yellow-500" />
-                                 */}
-                              </div>
-                            </div>
-                          </div>
-                        </CardHeader>
-                        <CardContent>
-                          <div className="space-y-4">
-                            {/* Compétences */}
-                            <div>
-                              <h4 className="font-medium mb-2">Compétences</h4>
-                              <div className="flex flex-wrap gap-2">
-                                {candidature.candidat.candidatCompetences?.map(
-                                  (
-                                    competence: {
-                                      id: string;
-                                      candidatId: string;
-                                      competence: string;
-                                      createdAt: string;
-                                    },
-                                    index: number
-                                  ) => (
-                                    <Badge key={index} variant="secondary">
-                                      {competence.competence}
-                                    </Badge>
-                                  )
-                                )}
-                              </div>
-                            </div>
-
-                            {/* Lettre de motivation */}
-                            {/* <div>
-                              <h4 className="font-medium mb-2">
-                                Lettre de motivation
-                              </h4>
-                              <p className="text-sm text-muted-foreground line-clamp-2">
-                                {candidature.candidat.letterm}
-                              </p>
-                            </div> */}
-
-                            {/* Actions */}
-                            <div className="flex justify-between items-center pt-4 border-t">
-                              <div className="flex gap-2">
-                                <div>
-                                  <Select
-                                    value={candidature.status}
-                                    onValueChange={(value) =>
-                                      updateStatusCandidature.mutate({
-                                        id: candidature.id,
-                                        status: value as
-                                          | "EN_ATTENTE"
-                                          | "EN_REVISION"
-                                          | "ACCEPTE"
-                                          | "REFUSE",
-                                      })
-                                    }
-                                  >
-                                    <SelectTrigger className="w-[140px]">
-                                      <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                      <SelectItem value="EN_ATTENTE">
-                                        En attente
-                                      </SelectItem>
-                                      <SelectItem value="EN_REVISION">
-                                        En revision
-                                      </SelectItem>
-                                      <SelectItem value="ACCEPTE">
-                                        Accepté
-                                      </SelectItem>
-                                      <SelectItem value="REFUSE">
-                                        Refusé
-                                      </SelectItem>
-                                    </SelectContent>
-                                  </Select>
-                                </div>
-                                <div className="flex justify-between items-center ">
-                                  <div className="flex gap-2">
-                                    <Button
-                                      variant="outline"
-                                      size="sm"
-                                      onClick={() => {
-                                        window.open(
-                                          candidature.candidat.cv || "",
-                                          "_blank"
-                                        );
-                                      }}
-                                    >
-                                      <IconFileText className="h-4 w-4" />
-                                      Voir CV
-                                    </Button>
-                                    {/* <Button variant="outline" size="sm" asChild>
-                                      <a
-                                        // href={candidature.candidat.portfolioUrl || ""}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                      >
-                                        <IconEye className="h-4 w-4" />
-                                        Portfolio
-                                      </a>
-                                    </Button> */}
-                                    <Button variant="outline" size="sm" asChild>
-                                      <a
-                                        // href={candidature.candidat.linkedinUrl || ""}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                      >
-                                        <IconUser className="h-4 w-4" />
-                                        LinkedIn
-                                      </a>
-                                    </Button>
-                                  </div>
-                                  <div className="flex gap-2 ml-2">
-                                    <Button
-                                      variant="outline"
-                                      size="sm"
-                                      onClick={() =>
-                                        handleContactCandidat(
-                                          candidature.candidatId,
-                                          candidature.jobOfferId
-                                        )
-                                      }
-                                      disabled={createConversation.isPending}
-                                    >
-                                      <IconMessage className="h-4 w-4" />
-                                      {createConversation.isPending
-                                        ? "Chargement..."
-                                        : "Contacter"}
-                                    </Button>
-                                    <Button
-                                      variant="outline"
-                                      size="sm"
-                                      onClick={() =>
-                                        updateFavoriteCandidature.mutate({
-                                          id: candidature.id,
-                                          favorite: !candidature.favorite,
-                                        })
-                                      }
-                                      className="border bg-transparent shadow-none"
-                                      disabled={
-                                        updateFavoriteCandidature.isPending
-                                      }
-                                    >
-                                      {candidature.favorite ? (
-                                        <>
-                                          {" "}
-                                          Retirer des favoris{" "}
-                                          <Star className=" text-yellow-500 fill-yellow-500" />
-                                        </>
-                                      ) : (
-                                        <>
-                                          {" "}
-                                          Ajouter aux favoris
-                                          <Star className="" />
-                                        </>
-                                      )}
-                                    </Button>
-                                    <Button size="sm">
-                                      <IconEye className="h-4 w-4" />
-                                      Voir profil
-                                    </Button>
-                                  </div>
-                                </div>
-                              </div>
-
-                              <div className="flex gap-2">
-                                {candidature.status === "ACCEPTE" ? (
-                                  <Button variant="outline" size="sm" disabled>
-                                    Candidature acceptée
-                                    <IconCheck className="h-4 w-4" />
-                                  </Button>
-                                ) : (
-                                  <Button
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={() => {
-                                      updateStatusCandidature.mutate({
-                                        id: candidature.id,
-                                        status: "ACCEPTE",
-                                      });
-                                      refetchRecruteur();
-                                      if (updateStatusCandidature.isSuccess) {
-                                        toast.success("Candidature acceptée");
-                                      }
-                                    }}
-                                    className="text-green-600 hover:text-green-700"
-                                  >
-                                    Accepter la candidature
-                                    <IconCheck className="h-4 w-4" />
-                                  </Button>
-                                )}
-
-                                {candidature.status !== "ACCEPTE" && (
-                                  <Button
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={() => {
-                                      updateStatusCandidature.mutate({
-                                        id: candidature.id,
-                                        status: "EN_REVISION",
-                                      });
-                                      refetchRecruteur();
-                                      if (updateStatusCandidature.isSuccess) {
-                                        toast.success(
-                                          "Candidature en revision"
-                                        );
-                                      }
-                                    }}
-                                  >
-                                    En revision
-                                    <IconClock className="h-4 w-4" />
-                                  </Button>
-                                )}
-
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={() => {
-                                    updateStatusCandidature.mutate({
-                                      id: candidature.id,
-                                      status: "REFUSE",
-                                    });
-                                    refetchRecruteur();
-                                    if (updateStatusCandidature.isSuccess) {
-                                      toast.success("Candidature refusée");
-                                    }
-                                  }}
-                                  className="text-red-600 hover:text-red-700"
-                                >
-                                  Refuser la candidature
-                                  <IconX className="h-4 w-4" />
-                                </Button>
-                              </div>
-                            </div>
-                          </div>
-                        </CardContent>
-                      </Card>
-                    )
-                  )
-                )}
-              </div>
-            </div>
+        {favoris.length > 0 && (
+          <div className="mt-7 flex flex-col gap-3">
+            <RecTabs<Filtre>
+              label="Statut"
+              value={filterStatut}
+              onChange={setFilterStatut}
+              items={[
+                { value: "all", label: "Tous", count: base.length },
+                { value: "EN_ATTENTE", label: "En attente", count: count("EN_ATTENTE") },
+                { value: "EN_REVISION", label: "En révision", count: count("EN_REVISION") },
+                { value: "ACCEPTE", label: "Acceptés", count: count("ACCEPTE") },
+                { value: "REFUSE", label: "Refusés", count: count("REFUSE") },
+              ]}
+            />
+            <div className="flex"><RecSearch value={searchTerm} onChange={setSearchTerm} placeholder="Rechercher un candidat ou une offre…" /></div>
           </div>
+        )}
+
+        <div className="mt-6">
+          {isLoading || !recruteurId ? (
+            <RecSkeletonList rows={2} height={180} />
+          ) : filtered.length === 0 ? (
+            <RecEmpty
+              icon={<IconStar size={22} />}
+              title={favoris.length === 0 ? "Pas encore de favori" : "Aucun résultat"}
+              text={
+                favoris.length === 0
+                  ? "Sur la page Candidatures, cliquez sur « Mettre en favori » pour retrouver un candidat ici."
+                  : "Aucun favori ne correspond à ces filtres."
+              }
+            >
+              {favoris.length === 0 ? (
+                <a href="/recruteur/candidatures" className={recBtn("lime")} style={recBtnStyle("lime")}>Voir les candidatures</a>
+              ) : (
+                <button onClick={() => { setSearchTerm(""); setFilterStatut("all"); }} className={recBtn("outline")} style={recBtnStyle("outline")}>Effacer les filtres</button>
+              )}
+            </RecEmpty>
+          ) : (
+            <ul className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+              {filtered.map((c) => {
+                const nom = `${c.candidat.prenom} ${c.candidat.nom}`.trim();
+                const comps = c.candidat.candidatCompetences ?? [];
+                const cv = c.cv || c.candidat.cv;
+                return (
+                  <li key={c.id} className={`${recCard} p-5 flex flex-col`} style={recCardStyle}>
+                    <div className="flex items-start gap-3">
+                      <RecAvatar name={nom} image={c.candidat.image} size={52} />
+                      <div className="flex-1 min-w-0">
+                        <button onClick={() => setProfilId(c.candidatId)} className="text-[16px] font-medium tracking-[-0.02em] hover:underline underline-offset-4 text-left truncate max-w-full" style={{ color: "var(--y-ink)" }}>
+                          {nom}
+                        </button>
+                        <p className="text-[13px] truncate" style={{ color: "var(--y-ink-2)" }}>{c.jobOffer.title}</p>
+                        <p className="mt-0.5 text-[12px] flex flex-wrap gap-x-2" style={{ color: "var(--y-ink-3)" }}>
+                          {c.candidat.ville && <span className="inline-flex items-center gap-0.5"><IconMapPin size={12} /> {c.candidat.ville}</span>}
+                          <span>postulé {depuis(c.createdAt)}</span>
+                        </p>
+                      </div>
+                      <button
+                        onClick={() => retirer(c)}
+                        disabled={updateFavoriteCandidature.isPending}
+                        className="w-9 h-9 rounded-full inline-flex items-center justify-center shrink-0 transition-colors hover:bg-[var(--y-bg-soft)]"
+                        style={{ color: "var(--y-primary)" }}
+                        title="Retirer des favoris"
+                        aria-label="Retirer des favoris"
+                      >
+                        <IconStarFilled size={18} />
+                      </button>
+                    </div>
+
+                    <div className="mt-3"><RecStatus status={c.status} /></div>
+
+                    {comps.length > 0 && (
+                      <div className="mt-3 flex flex-wrap gap-1.5">
+                        {comps.slice(0, 4).map((k) => (
+                          <span key={k.id} className="h-7 px-2.5 rounded-full text-[12px] inline-flex items-center" style={{ background: "var(--y-bg-soft)", color: "var(--y-ink-2)" }}>{k.competence}</span>
+                        ))}
+                        {comps.length > 4 && <span className="h-7 px-1.5 text-[12px] inline-flex items-center" style={{ color: "var(--y-ink-3)" }}>+{comps.length - 4}</span>}
+                      </div>
+                    )}
+
+                    <div className="mt-auto pt-4 flex flex-wrap gap-2">
+                      <button onClick={() => setProfilId(c.candidatId)} className={recBtn("ink", "sm")} style={recBtnStyle("ink")}><IconEye size={14} /> Profil</button>
+                      <button onClick={() => handleContactCandidat(c.candidatId, c.jobOfferId)} disabled={createConversation.isPending} className={recBtn("outline", "sm")} style={recBtnStyle("outline")}>
+                        <IconMessage size={14} /> Écrire
+                      </button>
+                      {cv && <a href={cv} target="_blank" rel="noopener noreferrer" className={recBtn("outline", "sm")} style={recBtnStyle("outline")}><IconFileText size={14} /> CV</a>}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </div>
       </div>
+
+      {profilId && (
+        <CandidatProfilDialog open={!!profilId} onOpenChange={(o) => !o && setProfilId(null)} candidatId={profilId} />
+      )}
     </>
   );
 }

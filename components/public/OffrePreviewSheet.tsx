@@ -182,13 +182,10 @@ export function OffrePreviewSheet({
                 <button
                   onClick={handleApplyClick}
                   disabled={applied}
-                  className="h-11 rounded-full text-sm font-medium flex items-center justify-center gap-2 text-white transition-transform hover:-translate-y-0.5 disabled:opacity-60 disabled:hover:translate-y-0"
+                  className="h-11 rounded-full text-[12px] font-mono uppercase tracking-[0.08em] font-medium flex items-center justify-center gap-2 transition-transform hover:-translate-y-0.5 disabled:opacity-60 disabled:hover:translate-y-0"
                   style={{
-                    background: applied
-                      ? "var(--y-bg-soft)"
-                      : "linear-gradient(135deg, var(--y-primary), var(--y-primary-700))",
-                    color: applied ? "var(--y-ink-3)" : "#fff",
-                    boxShadow: applied ? "none" : "var(--y-shadow-violet)",
+                    background: applied ? "var(--y-bg-soft)" : "var(--y-lime)",
+                    color: applied ? "var(--y-ink-3)" : "var(--y-lime-ink)",
                   }}
                 >
                   {applyLabel}
@@ -235,8 +232,8 @@ export function OffrePreviewSheet({
           <AlertDialogFooter>
             <AlertDialogCancel disabled={createCandidature.isPending}>Annuler</AlertDialogCancel>
             <AlertDialogAction
-              className="text-white hover:opacity-90"
-              style={{ background: "linear-gradient(135deg, var(--y-primary), var(--y-primary-700))" }}
+              className="text-white hover:opacity-90 rounded-full"
+              style={{ background: "var(--y-bg-ink)" }}
               onClick={submitApply}
               disabled={createCandidature.isPending}
             >
@@ -267,8 +264,8 @@ export function OffrePreviewSheet({
             <AlertDialogCancel>Annuler</AlertDialogCancel>
             <Link href="/candidat/documents">
               <AlertDialogAction
-                className="text-white hover:opacity-90 w-full"
-                style={{ background: "linear-gradient(135deg, var(--y-primary), var(--y-primary-700))" }}
+                className="text-white hover:opacity-90 w-full rounded-full"
+                style={{ background: "var(--y-bg-ink)" }}
               >
                 Ajouter mon CV
               </AlertDialogAction>

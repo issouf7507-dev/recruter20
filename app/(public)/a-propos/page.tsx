@@ -2,368 +2,268 @@
 
 import Link from "next/link";
 import { motion } from "framer-motion";
-import {
-  ArrowRight,
-  Building2,
-  BookOpen,
-  Users,
-  Megaphone,
-  Quote,
-  ShieldCheck,
-  HeartHandshake,
-  Sparkles,
-} from "lucide-react";
+import { ArrowUpRight, ShieldCheck, HeartHandshake, MessagesSquare, MapPin, Mail, Phone, Clock } from "lucide-react";
+import { PageHero, PillLink, SkyCTA, SectionHeading, Eyebrow, reveal } from "@/components/public/ui";
 
-const CHIFFRES = [
-  { value: "500+", label: "Entreprises clientes" },
-  { value: "38K+", label: "Candidats inscrits" },
-  { value: "160+", label: "Jobboards connectés" },
-  { value: "10K+", label: "Recrutements réussis" },
-];
+/*
+ * Page « À propos ».
+ * Volontairement sans statistiques de volume : on ne met en avant que des faits
+ * vérifiables (lancement 2026, équipe à Abidjan, fonctionnalités en ligne).
+ */
 
-const METIERS = [
-  {
-    icon: Building2,
-    title: "ATS SaaS",
-    desc: "Un logiciel de suivi des candidatures accessible aux PME comme aux grands groupes, facturé en FCFA.",
-    href: "/fonctionnalites",
-    cta: "Voir les fonctionnalités",
-  },
-  {
-    icon: BookOpen,
-    title: "CVthèque",
-    desc: "Une base de talents panafricaine où les recruteurs cherchent activement les profils dont ils ont besoin.",
-    href: "/tarifs",
-    cta: "Découvrir les accès",
-  },
-  {
-    icon: Users,
-    title: "Recrutement à succès",
-    desc: "Notre équipe prend en charge la recherche de A à Z. Vous ne payez qu'une fois le candidat recruté.",
-    href: "/tarifs",
-    cta: "Soumettre un besoin",
-  },
-  {
-    icon: Megaphone,
-    title: "Publicité RH",
-    desc: "Offres sponsorisées, mise en avant employeur et newsletter pour toucher notre audience de candidats.",
-    href: "/tarifs",
-    cta: "Voir les formats",
-  },
+const CONSTAT = [
+  { k: "Les CV arrivent de partout", d: "WhatsApp, email, papier, réseaux sociaux : impossible d'avoir une vue d'ensemble." },
+  { k: "Le suivi se fait de mémoire", d: "Un tableur partagé, quand il existe, que personne ne tient vraiment à jour." },
+  { k: "Les candidats restent sans nouvelles", d: "Ils postulent, puis n'entendent plus jamais parler de leur candidature." },
 ];
 
 const ENGAGEMENTS = [
   {
     icon: ShieldCheck,
-    title: "Des données protégées",
-    desc: "Les CV et coordonnées des candidats ne sont jamais revendus. Accès contrôlé, conformité RGPD, hébergement sécurisé.",
+    title: "Vos données restent les vôtres",
+    desc: "Les CV et coordonnées des candidats ne sont jamais revendus. Seuls les recruteurs autorisés y accèdent.",
   },
   {
     icon: HeartHandshake,
     title: "Un accès équitable",
-    desc: "Un plan gratuit permanent pour les structures qui démarrent : la taille de l'entreprise ne doit pas décider de sa capacité à recruter.",
+    desc: "Un plan gratuit sans limite de durée : la taille d'une entreprise ne doit pas décider de sa capacité à bien recruter.",
   },
   {
-    icon: Sparkles,
-    title: "Un produit qui évolue",
-    desc: "Nos fonctionnalités sont priorisées avec des recruteurs en poste, sur le terrain, pas depuis un tableau de bord.",
+    icon: MessagesSquare,
+    title: "On écoute avant de construire",
+    desc: "Nos priorités viennent des retours de nos utilisateurs, recruteurs comme candidats. Écrivez-nous : on lit tout.",
   },
+];
+
+const PARCOURS = [
+  {
+    when: "2026",
+    title: "Lancement depuis Abidjan",
+    text: "Ylsix ouvre ses portes avec un objectif simple : donner aux recruteurs d'Afrique francophone un outil à leur mesure, payable en FCFA.",
+    state: "done" as const,
+  },
+  {
+    when: "Déjà en ligne",
+    title: "Recruter de A à Z sur une seule plateforme",
+    text: "Offres et partage LinkedIn, kanban d'équipe, score de matching et analyse IA, messagerie, entretiens avec rappel, CVthèque, statistiques. Côté candidat : profil, suivi des candidatures, alertes et recommandations hebdomadaires.",
+    state: "done" as const,
+  },
+  {
+    when: "En cours",
+    title: "Être prévenu au bon moment",
+    text: "Des notifications plus riches pour que candidats et recruteurs ne ratent rien : nouvelle candidature, changement de statut, entretien à venir.",
+    state: "now" as const,
+  },
+  {
+    when: "Ensuite",
+    title: "Des partenariats locaux",
+    text: "Écoles, universités et cabinets RH, pour rapprocher les jeunes diplômés des entreprises qui recrutent.",
+    state: "next" as const,
+  },
+];
+
+const OFFRES = [
+  { title: "Logiciel ATS", desc: "Publiez, triez et recrutez en équipe.", price: "Gratuit, puis dès 15 000 FCFA / mois", href: "/fonctionnalites" },
+  { title: "CVthèque", desc: "Cherchez vous-même dans la base de talents.", price: "Dès 10 000 FCFA / mois", href: "/tarifs?tab=cvtheque" },
+  { title: "Recrutement à succès", desc: "Notre équipe recrute pour vous.", price: "Payé à la signature, dès 150 000 FCFA", href: "/tarifs?tab=recrutement" },
+  { title: "Publicité RH", desc: "Votre marque devant les candidats.", price: "Dès 10 000 FCFA", href: "/tarifs?tab=publicite" },
+];
+
+const CONTACT = [
+  { icon: MapPin, k: "Adresse", v: "Cocody-Abatta, Abidjan — Côte d'Ivoire", href: "https://maps.google.com/?q=Cocody+Abatta+Abidjan" },
+  { icon: Mail, k: "Email", v: "contact@ylsix.com", href: "mailto:contact@ylsix.com" },
+  { icon: Phone, k: "Téléphone", v: "+225 05 44 65 94 90", href: "tel:+2250544659490" },
+  { icon: Clock, k: "Horaires", v: "Lun – ven 9 h – 18 h · sam 10 h – 16 h" },
 ];
 
 export default function AProposPage() {
   return (
-    <div className="pb-24" style={{ background: "var(--y-bg)" }}>
+    <div style={{ background: "var(--y-bg)" }}>
       {/* ── Héros ── */}
-      <section className="pt-28 px-6 md:px-12 lg:px-20">
-        <div
-          className="relative overflow-hidden max-w-7xl mx-auto rounded-[32px] px-8 md:px-12 py-16 md:py-24"
-          style={{ background: "linear-gradient(155deg, #7c5cbf 0%, #5f47a0 55%, #4a3781 100%)" }}
-        >
-          <div
-            className="yl-orb"
-            style={{ width: 420, height: 420, top: -160, right: -100, background: "rgba(255,255,255,0.13)" }}
-          />
-          <div
-            className="yl-stripes absolute opacity-40"
-            style={{ width: 150, height: 150, bottom: -40, left: 32, borderRadius: 24 }}
-          />
-
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
-            className="relative z-10 max-w-3xl"
-          >
-            <p className="text-sm font-semibold" style={{ color: "#e0d6ff" }}>
-              À propos d&apos;Ylsix
-            </p>
-            <h1
-              className="mt-3 text-4xl md:text-5xl lg:text-6xl font-semibold leading-[1.05] tracking-[-0.035em]"
-              style={{ color: "#fff" }}
-            >
-              Rapprocher les talents africains des entreprises qui les cherchent
-            </h1>
-            <p
-              className="mt-6 text-base md:text-lg leading-relaxed max-w-2xl"
-              style={{ color: "rgba(255,255,255,0.78)" }}
-            >
-              Ylsix est une plateforme de recrutement panafricaine, conçue et opérée depuis
-              Abidjan. Nous outillons les recruteurs d&apos;Afrique francophone et donnons aux
-              candidats les moyens de se rendre visibles.
-            </p>
-          </motion.div>
+      <PageHero
+        eyebrow="À propos"
+        title="L'Afrique mérite un outil de recrutement"
+        muted="pensé pour elle."
+        description="Ylsix est une plateforme de recrutement conçue à Abidjan pour les entreprises et les talents d'Afrique francophone."
+      >
+        <div className="flex flex-wrap justify-center gap-3">
+          <PillLink href="/fonctionnalites" variant="lime">Découvrir la plateforme</PillLink>
+          <PillLink href="/contact" variant="glass">Nous écrire</PillLink>
         </div>
-      </section>
+      </PageHero>
 
-      {/* ── Chiffres ── */}
-      <section className="mt-16 md:mt-20 px-6 md:px-12 lg:px-20">
-        <div
-          className="max-w-7xl mx-auto grid grid-cols-2 lg:grid-cols-4 gap-y-8"
-          style={{ borderTop: "1px solid var(--y-line)", borderBottom: "1px solid var(--y-line)" }}
-        >
-          {CHIFFRES.map((c, i) => (
-            <motion.div
-              key={c.label}
-              initial={{ opacity: 0, y: 16 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.4, delay: i * 0.08 }}
-              viewport={{ once: true }}
-              className="py-8 px-4 text-center lg:border-l lg:first:border-l-0"
-              style={{ borderColor: "var(--y-line)" }}
-            >
-              <div
-                className="text-3xl md:text-4xl font-semibold tracking-[-0.03em]"
-                style={{ color: "var(--y-primary-700)" }}
-              >
-                {c.value}
-              </div>
-              <div className="mt-1.5 text-sm" style={{ color: "var(--y-ink-3)" }}>
-                {c.label}
-              </div>
-            </motion.div>
-          ))}
-        </div>
-      </section>
-
-      {/* ── Mission ── */}
-      <section className="mt-24 md:mt-32 px-6 md:px-12 lg:px-20">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, ease: "easeOut" }}
-          viewport={{ once: true }}
-          className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-[0.9fr_1.1fr] gap-10 lg:gap-16"
-        >
-          <div>
-            <p className="text-sm font-semibold" style={{ color: "var(--y-primary-700)" }}>
-              Notre mission
-            </p>
-            <h2
-              className="mt-3 text-3xl md:text-4xl lg:text-5xl font-semibold tracking-[-0.03em] leading-[1.1]"
-              style={{ color: "var(--y-ink)" }}
-            >
-              Le talent est partout. Les outils pour le trouver, non.
-            </h2>
+      {/* ── Le constat ── */}
+      <section className="mt-20 md:mt-28 px-5 md:px-12 lg:px-20">
+        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-[0.9fr_1.1fr] gap-10 lg:gap-20 items-start">
+          <div className="lg:sticky lg:top-28">
+            <SectionHeading eyebrow="Pourquoi Ylsix" title="Le talent est partout." muted="Les bons outils, non." />
+            <motion.p {...reveal(0.05)} className="mt-6 text-base md:text-[17px] leading-relaxed max-w-md" style={{ color: "var(--y-ink-2)" }}>
+              La plupart des logiciels de recrutement sont pensés pour l&apos;Europe ou les
+              États-Unis : facturés en euros ou en dollars, payables par carte, loin des réalités
+              d&apos;une PME d&apos;Abidjan, de Dakar ou de Douala. Alors on recrute encore à la main.
+            </motion.p>
           </div>
 
-          <div className="flex flex-col gap-5">
-            <p className="text-base md:text-lg leading-relaxed" style={{ color: "var(--y-ink-2)" }}>
-              En Afrique francophone, la plupart des recrutements passent encore par des
-              annonces éparpillées, des CV reçus par WhatsApp et des tableurs qu&apos;on se
-              partage. Les recruteurs perdent des semaines ; les candidats, eux, ne savent
-              jamais où en est leur candidature.
-            </p>
-            <p className="text-base md:text-lg leading-relaxed" style={{ color: "var(--y-ink-2)" }}>
-              Nous construisons l&apos;infrastructure qui manquait : une seule plateforme pour
-              publier, diffuser, trier, échanger et décider — pensée pour nos réalités, du
-              paiement en Mobile Money à la facturation en FCFA.
-            </p>
+          <div className="flex flex-col">
+            {CONSTAT.map((c, i) => (
+              <motion.div key={c.k} {...reveal(i * 0.06)} className="py-7 grid grid-cols-[48px_1fr] gap-4" style={{ borderTop: i ? "1px solid var(--y-line)" : "none" }}>
+                <span className="text-[13px] font-mono pt-1.5" style={{ color: "var(--y-primary-700)" }}>0{i + 1}</span>
+                <div>
+                  <h3 className="text-2xl md:text-[1.7rem] font-medium tracking-[-0.035em]" style={{ color: "var(--y-ink)" }}>{c.k}</h3>
+                  <p className="mt-2 text-[15px] leading-relaxed" style={{ color: "var(--y-ink-3)" }}>{c.d}</p>
+                </div>
+              </motion.div>
+            ))}
 
-            <div
-              className="mt-2 pl-5 py-1"
-              style={{ borderLeft: "3px solid var(--y-primary)" }}
-            >
-              <Quote size={20} className="mb-3" style={{ color: "var(--y-primary-700)" }} />
-              <blockquote
-                className="text-lg md:text-xl font-medium leading-relaxed"
-                style={{ color: "var(--y-ink)" }}
-              >
-                « Une PME d&apos;Abidjan doit pouvoir recruter aussi bien qu&apos;un grand
-                groupe. C&apos;est tout le sens de ce qu&apos;on construit. »
-              </blockquote>
-              <cite className="mt-3 block text-sm not-italic" style={{ color: "var(--y-ink-3)" }}>
-                L&apos;équipe fondatrice d&apos;Ylsix
-              </cite>
+            {/* Conviction */}
+            <motion.div {...reveal(0.2)} className="mt-4 rounded-[28px] p-7 md:p-9" style={{ background: "var(--y-lime)" }}>
+              <span className="text-[11px] font-mono uppercase tracking-[0.12em]" style={{ color: "var(--y-lime-ink)" }}>Notre conviction</span>
+              <p className="mt-4 text-2xl md:text-[1.9rem] leading-[1.2] font-medium tracking-[-0.035em]" style={{ color: "var(--y-lime-ink)" }}>
+                Une PME d&apos;Abidjan doit pouvoir recruter aussi bien qu&apos;un grand groupe — avec un outil à son prix, dans sa monnaie.
+              </p>
+            </motion.div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── Engagements ── */}
+      <section className="mt-24 md:mt-32 px-5 md:px-12 lg:px-20">
+        <div className="max-w-7xl mx-auto rounded-[32px] px-6 py-12 md:px-12 md:py-16 relative overflow-hidden" style={{ background: "var(--y-bg-ink)" }}>
+          <div className="yl-orb" style={{ width: 420, height: 420, bottom: -220, right: -120, background: "rgba(165,144,255,0.25)" }} />
+          <div className="relative">
+            <SectionHeading light eyebrow="Nos engagements" title="Ce sur quoi" muted="on ne transige pas" className="mb-10 md:mb-14" />
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-px rounded-3xl overflow-hidden" style={{ background: "rgba(255,255,255,0.1)" }}>
+              {ENGAGEMENTS.map((e, i) => (
+                <motion.div key={e.title} {...reveal(i * 0.06)} className="p-6 md:p-8" style={{ background: "var(--y-bg-ink)" }}>
+                  <span className="w-11 h-11 rounded-full flex items-center justify-center" style={{ background: "rgba(217,255,91,0.12)", color: "var(--y-lime)" }}>
+                    <e.icon size={19} />
+                  </span>
+                  <h3 className="mt-8 text-xl font-medium tracking-[-0.03em]" style={{ color: "#fff" }}>{e.title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed" style={{ color: "rgba(255,255,255,0.65)" }}>{e.desc}</p>
+                </motion.div>
+              ))}
             </div>
           </div>
-        </motion.div>
+        </div>
       </section>
 
-      {/* ── Nos 4 métiers ── */}
-      <section className="mt-24 md:mt-32 px-6 md:px-12 lg:px-20">
-        <div className="max-w-7xl mx-auto">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, ease: "easeOut" }}
-            viewport={{ once: true }}
-            className="max-w-2xl mb-12"
-          >
-            <p className="text-sm font-semibold" style={{ color: "var(--y-primary-700)" }}>
-              Ce que nous faisons
-            </p>
-            <h2
-              className="mt-3 text-3xl md:text-4xl lg:text-5xl font-semibold tracking-[-0.03em]"
-              style={{ color: "var(--y-ink)" }}
-            >
-              Quatre façons de recruter avec nous
-            </h2>
-            <p className="mt-4 text-base" style={{ color: "var(--y-ink-2)" }}>
-              Du logiciel en libre-service à la mission confiée à notre équipe : vous choisissez
-              le niveau d&apos;accompagnement.
-            </p>
-          </motion.div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {METIERS.map((m, i) => (
-              <motion.div
-                key={m.title}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.4, delay: (i % 4) * 0.08 }}
-                viewport={{ once: true }}
-              >
-                <Link
-                  href={m.href}
-                  className="group flex flex-col h-full rounded-2xl p-6 transition-transform duration-200 hover:-translate-y-1"
-                  style={{ background: "var(--y-bg-pure)", boxShadow: "var(--y-shadow-sm)" }}
+      {/* ── Où on en est ── */}
+      <section className="mt-24 md:mt-32 px-5 md:px-12 lg:px-20">
+        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-[0.9fr_1.1fr] gap-10 lg:gap-20 items-start">
+          <SectionHeading
+            eyebrow="Où on en est"
+            title="Une jeune plateforme,"
+            muted="qui avance vite"
+            description="On préfère vous dire où on en est vraiment plutôt que d'aligner des chiffres. Voici ce qui est en ligne, et ce qui arrive."
+            className="lg:sticky lg:top-28"
+          />
+          <ol className="relative flex flex-col">
+            <span className="absolute left-[11px] top-3 bottom-3 w-px" style={{ background: "var(--y-line-2)" }} aria-hidden="true" />
+            {PARCOURS.map((p, i) => (
+              <motion.li key={p.title} {...reveal(i * 0.06)} className="relative pl-12 pb-10 last:pb-0">
+                <span
+                  className="absolute left-0 top-1 w-[23px] h-[23px] rounded-full flex items-center justify-center"
+                  style={
+                    p.state === "done"
+                      ? { background: "var(--y-bg-ink)" }
+                      : p.state === "now"
+                        ? { background: "var(--y-lime)", boxShadow: "0 0 0 6px rgba(217,255,91,0.35)" }
+                        : { background: "var(--y-bg)", boxShadow: "inset 0 0 0 1.5px var(--y-line-2)" }
+                  }
                 >
-                  <div
-                    className="w-12 h-12 rounded-xl flex items-center justify-center mb-5"
-                    style={{ background: "var(--y-primary-50)", color: "var(--y-primary-700)" }}
-                  >
-                    <m.icon size={22} />
-                  </div>
-                  <h3 className="text-lg font-semibold tracking-tight" style={{ color: "var(--y-ink)" }}>
-                    {m.title}
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed flex-1" style={{ color: "var(--y-ink-3)" }}>
-                    {m.desc}
-                  </p>
-                  <span
-                    className="mt-5 inline-flex items-center gap-1 text-sm font-medium transition-all group-hover:gap-2"
-                    style={{ color: "var(--y-primary-700)" }}
-                  >
-                    {m.cta} <ArrowRight size={14} />
-                  </span>
-                </Link>
-              </motion.div>
+                  {p.state === "done" && <span className="w-2 h-2 rounded-full" style={{ background: "var(--y-lime)" }} />}
+                </span>
+                <span className="text-[11px] font-mono uppercase tracking-[0.12em]" style={{ color: p.state === "next" ? "var(--y-ink-4)" : "var(--y-primary-700)" }}>
+                  {p.when}
+                </span>
+                <h3 className="mt-2 text-2xl font-medium tracking-[-0.035em]" style={{ color: p.state === "next" ? "var(--y-ink-3)" : "var(--y-ink)" }}>{p.title}</h3>
+                <p className="mt-2 text-[15px] leading-relaxed max-w-lg" style={{ color: "var(--y-ink-3)" }}>{p.text}</p>
+              </motion.li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      {/* ── Ce que nous proposons ── */}
+      <section className="mt-24 md:mt-32 px-5 md:px-12 lg:px-20">
+        <div className="max-w-7xl mx-auto">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+            <SectionHeading eyebrow="Ce que nous proposons" title="Quatre façons" muted="de recruter avec nous" />
+            <PillLink href="/tarifs" variant="outline" className="self-start md:self-auto">Voir les tarifs</PillLink>
+          </div>
+          <div className="rounded-[32px] px-6 md:px-8" style={{ background: "var(--y-bg-soft)" }}>
+            {OFFRES.map((o, i) => (
+              <Link
+                key={o.title}
+                href={o.href}
+                className="group grid grid-cols-[40px_1fr_auto] md:grid-cols-[60px_1fr_1fr_auto] gap-4 items-center py-6"
+                style={{ borderTop: i ? "1px solid var(--y-line)" : "none" }}
+              >
+                <span className="text-[13px] font-mono" style={{ color: "var(--y-ink-4)" }}>0{i + 1}</span>
+                <div>
+                  <div className="text-xl md:text-2xl font-medium tracking-[-0.035em]" style={{ color: "var(--y-ink)" }}>{o.title}</div>
+                  <div className="md:hidden mt-1 text-[13px]" style={{ color: "var(--y-ink-3)" }}>{o.price}</div>
+                </div>
+                <div className="hidden md:block">
+                  <div className="text-[15px]" style={{ color: "var(--y-ink-2)" }}>{o.desc}</div>
+                  <div className="mt-0.5 text-[13px]" style={{ color: "var(--y-ink-3)" }}>{o.price}</div>
+                </div>
+                <span className="w-10 h-10 rounded-full flex items-center justify-center transition-all group-hover:rotate-45 group-hover:bg-[var(--y-lime)] group-hover:text-[var(--y-lime-ink)]" style={{ background: "var(--y-bg-ink)", color: "#fff" }}>
+                  <ArrowUpRight size={15} />
+                </span>
+              </Link>
             ))}
           </div>
         </div>
       </section>
 
-      {/* ── Engagements (bande sombre) ── */}
-      <section className="mt-24 md:mt-32 px-6 md:px-12 lg:px-20">
-        <div
-          className="relative overflow-hidden max-w-7xl mx-auto rounded-[32px] px-8 md:px-12 py-14 md:py-20"
-          style={{ background: "var(--y-bg-ink)" }}
-        >
-          <div
-            className="yl-orb"
-            style={{ width: 420, height: 420, bottom: -200, right: -120, background: "rgba(165,144,255,0.22)" }}
+      {/* ── Nous trouver ── */}
+      <section className="mt-24 md:mt-32 px-5 md:px-12 lg:px-20">
+        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-[0.9fr_1.1fr] gap-10 lg:gap-20 items-start">
+          <SectionHeading
+            eyebrow="Nous trouver"
+            title="Une équipe à Abidjan,"
+            muted="joignable pour de vrai"
+            description="Une question sur la plateforme, un besoin de recrutement, un partenariat ? Passez nous voir ou écrivez-nous : on répond sous 24 h."
           />
-
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, ease: "easeOut" }}
-            viewport={{ once: true }}
-            className="relative z-10 max-w-2xl mb-12"
-          >
-            <p className="text-sm font-semibold" style={{ color: "#c9b8ff" }}>
-              Nos engagements
-            </p>
-            <h2
-              className="mt-3 text-3xl md:text-4xl lg:text-5xl font-semibold tracking-[-0.03em]"
-              style={{ color: "#fff" }}
-            >
-              Ce sur quoi nous ne transigeons pas
-            </h2>
-          </motion.div>
-
-          <div className="relative z-10 grid grid-cols-1 md:grid-cols-3 gap-8">
-            {ENGAGEMENTS.map((e, i) => (
-              <motion.div
-                key={e.title}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.4, delay: i * 0.08 }}
-                viewport={{ once: true }}
-              >
-                <div
-                  className="w-12 h-12 rounded-xl flex items-center justify-center mb-5"
-                  style={{ background: "rgba(255,255,255,0.08)", color: "#c9b8ff" }}
-                >
-                  <e.icon size={22} />
-                </div>
-                <h3 className="text-lg font-semibold tracking-tight" style={{ color: "#fff" }}>
-                  {e.title}
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed" style={{ color: "rgba(255,255,255,0.65)" }}>
-                  {e.desc}
-                </p>
-              </motion.div>
-            ))}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {CONTACT.map((c, i) => {
+              const inner = (
+                <>
+                  <span className="w-10 h-10 rounded-full flex items-center justify-center" style={{ background: i === 0 ? "var(--y-lime)" : "var(--y-primary-50)", color: i === 0 ? "var(--y-lime-ink)" : "var(--y-primary-700)" }}>
+                    <c.icon size={17} />
+                  </span>
+                  <div className="mt-6">
+                    <Eyebrow>{c.k}</Eyebrow>
+                    <div className="mt-2 text-[17px] font-medium tracking-[-0.02em]" style={{ color: "var(--y-ink)" }}>{c.v}</div>
+                  </div>
+                </>
+              );
+              const cls = "rounded-3xl p-6 flex flex-col transition-transform";
+              const style = { background: "var(--y-bg-pure)", boxShadow: "inset 0 0 0 1px var(--y-line)" };
+              return c.href ? (
+                <a key={c.k} href={c.href} target={c.href.startsWith("http") ? "_blank" : undefined} rel={c.href.startsWith("http") ? "noopener noreferrer" : undefined} className={`${cls} hover:-translate-y-0.5`} style={style}>
+                  {inner}
+                </a>
+              ) : (
+                <div key={c.k} className={cls} style={style}>{inner}</div>
+              );
+            })}
           </div>
         </div>
       </section>
 
       {/* ── CTA ── */}
-      <section className="mt-24 md:mt-32 px-6 md:px-12 lg:px-20">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, ease: "easeOut" }}
-          viewport={{ once: true }}
-          className="relative overflow-hidden max-w-7xl mx-auto rounded-[32px] px-8 md:px-12 py-14 md:py-16 flex flex-col lg:flex-row lg:items-center justify-between gap-8"
-          style={{ background: "linear-gradient(135deg, #7c5cbf 0%, #4a3781 100%)" }}
-        >
-          <div
-            className="yl-stripes absolute opacity-30"
-            style={{ width: 150, height: 150, bottom: -40, right: 40, borderRadius: 24 }}
-          />
-          <div className="relative z-10 max-w-2xl">
-            <h2
-              className="text-3xl md:text-4xl font-semibold tracking-[-0.03em] leading-[1.1]"
-              style={{ color: "#fff" }}
-            >
-              Envie d&apos;en savoir plus sur Ylsix ?
-            </h2>
-            <p className="mt-4 text-base md:text-lg" style={{ color: "rgba(255,255,255,0.75)" }}>
-              Parlons de vos besoins de recrutement — ou commencez directement, c&apos;est
-              gratuit.
-            </p>
-          </div>
-
-          <div className="relative z-10 flex flex-wrap gap-3 shrink-0">
-            <Link
-              href="/auth/recruteur/register"
-              className="h-12 px-6 rounded-full text-sm font-medium flex items-center gap-2 transition-transform hover:-translate-y-0.5"
-              style={{ background: "#fff", color: "var(--y-primary-700)", boxShadow: "var(--y-shadow-lg)" }}
-            >
-              Créer un compte <ArrowRight size={16} />
-            </Link>
-            <Link
-              href="/contact"
-              className="h-12 px-6 rounded-full text-sm font-medium flex items-center transition-colors"
-              style={{ color: "#fff", boxShadow: "inset 0 0 0 1.5px rgba(255,255,255,0.4)" }}
-            >
-              Nous contacter
-            </Link>
-          </div>
-        </motion.div>
-      </section>
+      <SkyCTA
+        className="mt-24 md:mt-32"
+        eyebrow="Rejoignez-nous"
+        title="Recrutez autrement,"
+        muted="dès aujourd'hui"
+        description="Le plan Découverte est gratuit, sans limite de durée et sans carte bancaire."
+      >
+        <PillLink href="/auth/recruteur/register" variant="lime">Créer un compte recruteur</PillLink>
+        <PillLink href="/auth/candidat/register" variant="glass">Je cherche un emploi</PillLink>
+      </SkyCTA>
     </div>
   );
 }

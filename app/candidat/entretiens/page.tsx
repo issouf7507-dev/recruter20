@@ -1,67 +1,123 @@
 "use client";
 
-import { useState } from "react";
-import { SiteHeader } from "@/components/site-header";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
+import { useEffect, useMemo, useState } from "react";
+import { CandidatHeader } from "@/components/candidat/CandidatHeader";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { useCandidat } from "@/lib/hooks/use-candidat";
 import { useCandidatures } from "@/lib/hooks/use-candidatures";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
-  IconCalendar, IconBriefcase, IconMapPin, IconPlus,
-  IconNotes, IconTrash, IconBuilding, IconExternalLink,
+  IconCalendarEvent,
+  IconVideo,
+  IconPhone,
+  IconBuilding,
+  IconExternalLink,
+  IconTrash,
+  IconNotes,
+  IconChevronDown,
+  IconX,
 } from "@tabler/icons-react";
-import { ChevronDownIcon } from "lucide-react";
 import { toast } from "sonner";
 
-const STATUT_COLORS: Record<string, string> = {
-  ACCEPTE: "bg-green-100 text-green-800",
-  EN_REVISION: "bg-blue-100 text-blue-800",
-  EN_ATTENTE: "bg-yellow-100 text-yellow-800",
-  REFUSE: "bg-red-100 text-red-800",
-};
-const STATUT_LABELS: Record<string, string> = {
-  ACCEPTE: "Accepté", EN_REVISION: "En révision", EN_ATTENTE: "En attente", REFUSE: "Refusé",
-};
+/* eslint-disable @typescript-eslint/no-explicit-any */
 
-const ENTRETIEN_TYPE_LABELS: Record<string, string> = {
-  VISIO: "Visio", TELEPHONE: "Téléphone", PRESENTIEL: "Présentiel",
-};
-const ENTRETIEN_STATUT_LABELS: Record<string, string> = {
-  PLANIFIE: "Planifié", REALISE: "Réalisé", ANNULE: "Annulé",
-};
-const ENTRETIEN_STATUT_COLORS: Record<string, string> = {
-  PLANIFIE: "bg-blue-100 text-blue-800",
-  REALISE: "bg-green-100 text-green-800",
-  ANNULE: "bg-red-100 text-red-800",
-};
+type Entretien = { id: string; titre: string; dateHeure: string; type: string; lieu: string | null; statut: string };
 
-function formatEntretienDate(date: string | Date) {
-  return new Date(date).toLocaleString("fr-FR", {
-    weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit",
-  });
+const TYPE: Record<string, { label: string; icon: typeof IconVideo }> = {
+  VISIO: { label: "Visio", icon: IconVideo },
+  TELEPHONE: { label: "Téléphone", icon: IconPhone },
+  PRESENTIEL: { label: "Présentiel", icon: IconBuilding },
+};
+const STATUT: Record<string, { label: string; style: React.CSSProperties }> = {
+  PLANIFIE: { label: "Planifié", style: { background: "var(--y-primary-50)", color: "var(--y-primary-700)" } },
+  REALISE: { label: "Réalisé", style: { background: "var(--y-bg-soft)", color: "var(--y-ink-2)" } },
+  ANNULE: { label: "Annulé", style: { background: "rgba(220,38,38,0.08)", color: "#dc2626" } },
+};
+const CAND_STATUT: Record<string, string> = { EN_ATTENTE: "En attente", EN_REVISION: "En révision", ACCEPTE: "Acceptée", REFUSE: "Non retenue" };
+
+const fmtDay = (d: Date) => {
+  const s = d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+  return s.charAt(0).toUpperCase() + s.slice(1);
+};
+const fmtTime = (d: Date) => d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+
+function InterviewCard({ e, offre, upcoming }: { e: Entretien; offre?: { title?: string; company?: string }; upcoming: boolean }) {
+  const d = new Date(e.dateHeure);
+  const T = TYPE[e.type] ?? { label: e.type, icon: IconCalendarEvent };
+  const st = STATUT[e.statut] ?? STATUT.PLANIFIE;
+  const isLink = e.lieu?.startsWith("http");
+  return (
+    <div
+      className="rounded-[24px] p-4 md:p-5 flex gap-4 items-start"
+      style={upcoming ? { background: "var(--y-bg-ink)" } : { background: "var(--y-bg-pure)", boxShadow: "inset 0 0 0 1px var(--y-line)" }}
+    >
+      <div
+        className="w-16 shrink-0 rounded-2xl py-2.5 text-center"
+        style={upcoming ? { background: "var(--y-lime)", color: "var(--y-lime-ink)" } : { background: "var(--y-bg-soft)", color: "var(--y-ink-2)" }}
+      >
+        <div className="text-[10.5px] font-mono uppercase">{d.toLocaleDateString("fr-FR", { month: "short" })}</div>
+        <div className="text-2xl font-medium leading-none tracking-[-0.04em] mt-0.5">{d.getDate()}</div>
+        <div className="text-[11px] mt-1">{fmtTime(d)}</div>
+      </div>
+      <div className="flex-1 min-w-0">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="text-[16px] font-medium tracking-[-0.02em] truncate" style={{ color: upcoming ? "#fff" : "var(--y-ink)" }}>{e.titre}</div>
+            <div className="text-[13px] truncate" style={{ color: upcoming ? "var(--y-lime)" : "var(--y-primary-700)" }}>
+              {offre?.title}{offre?.company ? ` · ${offre.company}` : ""}
+            </div>
+          </div>
+          {!upcoming && <span className="text-[11px] font-medium px-2.5 py-1 rounded-full shrink-0" style={st.style}>{st.label}</span>}
+        </div>
+        <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px]" style={{ color: upcoming ? "rgba(255,255,255,0.7)" : "var(--y-ink-3)" }}>
+          <span>{fmtDay(d)}</span>
+          <span className="inline-flex items-center gap-1.5"><T.icon size={14} />{T.label}</span>
+          {e.lieu && !isLink && <span className="truncate">{e.lieu}</span>}
+        </div>
+        {isLink && (
+          <a
+            href={e.lieu!}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-3 inline-flex items-center gap-1.5 h-9 px-4 rounded-full text-[11.5px] font-mono uppercase tracking-[0.08em]"
+            style={upcoming ? { background: "var(--y-lime)", color: "var(--y-lime-ink)" } : { background: "var(--y-bg-ink)", color: "#fff" }}
+          >
+            <IconExternalLink size={13} /> Rejoindre la réunion
+          </a>
+        )}
+      </div>
+    </div>
+  );
 }
 
 export default function EntretiensPage() {
   const { candidat } = useCandidat();
   const { candidatures = [] } = useCandidatures(candidat?.id);
   const qc = useQueryClient();
+  const list = candidatures as any[];
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [newNote, setNewNote] = useState("");
   const [entretienDate, setEntretienDate] = useState<Date | undefined>(undefined);
   const [dateOpen, setDateOpen] = useState(false);
 
-  const accepted = (candidatures as any[]).filter((c) =>
-    ["ACCEPTE", "EN_REVISION"].includes(c.status)
-  );
+  // Tous les entretiens, toutes candidatures confondues
+  const { upcoming, past } = useMemo(() => {
+    const all = list.flatMap((c) => ((c.entretiens ?? []) as Entretien[]).map((e) => ({ e, offre: c.jobOffer, appId: c.id })));
+    const now = Date.now();
+    return {
+      upcoming: all.filter(({ e }) => e.statut === "PLANIFIE" && new Date(e.dateHeure).getTime() >= now).sort((a, b) => +new Date(a.e.dateHeure) - +new Date(b.e.dateHeure)),
+      past: all.filter(({ e }) => !(e.statut === "PLANIFIE" && new Date(e.dateHeure).getTime() >= now)).sort((a, b) => +new Date(b.e.dateHeure) - +new Date(a.e.dateHeure)),
+    };
+  }, [list]);
 
-  const { data: notesData } = useQuery({
+  // Sélection par défaut : la candidature du prochain entretien, sinon la plus récente
+  useEffect(() => {
+    if (!selectedId && list.length > 0) setSelectedId(upcoming[0]?.appId ?? list[0].id);
+  }, [selectedId, list, upcoming]);
+
+  const { data: notesData, isLoading: notesLoading } = useQuery({
     queryKey: ["candidature-notes", selectedId],
     queryFn: async () => {
       const res = await fetch(`/api/candidatures/${selectedId}/notes`);
@@ -100,203 +156,191 @@ export default function EntretiensPage() {
     addNote.mutate({ id: selectedId, content: newNote, entretienDate });
   };
 
-  const selected = (candidatures as any[]).find((c) => c.id === selectedId);
+  const selected = list.find((c) => c.id === selectedId);
 
   return (
     <>
-      <SiteHeader title="Entretiens & Notes" />
-      <div className="flex flex-1 flex-col">
-        <div className="flex flex-col gap-4 py-4 md:py-6 px-4 lg:px-6">
-          <div>
-            <h1 className="text-2xl font-bold flex items-center gap-2">
-              <IconCalendar className="h-6 w-6" />
-              Entretiens & Notes
-            </h1>
-            <p className="text-muted-foreground mt-1">
-              Suivez vos entretiens et ajoutez des notes personnelles sur vos candidatures.
-            </p>
+      <CandidatHeader title="Entretiens & notes" />
+      <div className="flex-1 overflow-y-auto">
+        <div className="max-w-6xl mx-auto px-4 lg:px-8 py-8 lg:py-10">
+          <h2 className="text-[1.9rem] md:text-[2.4rem] leading-[1.05] font-medium tracking-[-0.045em]" style={{ color: "var(--y-ink)" }}>
+            Entretiens & notes
+          </h2>
+          <p className="mt-2 text-[15px] max-w-xl" style={{ color: "var(--y-ink-2)" }}>
+            Les entretiens fixés par les recruteurs, et vos notes personnelles pour vous préparer. Vos notes ne sont visibles que par vous.
+          </p>
+
+          {/* ── Entretiens ── */}
+          <div className="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <section>
+              <h3 className="text-[11px] font-mono uppercase tracking-[0.16em] mb-3" style={{ color: "var(--y-ink-3)" }}>
+                À venir · {upcoming.length}
+              </h3>
+              {upcoming.length === 0 ? (
+                <div className="rounded-[24px] p-6 text-[14px]" style={{ background: "var(--y-bg-soft)", color: "var(--y-ink-3)" }}>
+                  Aucun entretien prévu pour le moment. Ils apparaissent ici dès qu&apos;un recruteur en planifie un.
+                </div>
+              ) : (
+                <div className="flex flex-col gap-2.5">
+                  {upcoming.map(({ e, offre }) => <InterviewCard key={e.id} e={e} offre={offre} upcoming />)}
+                </div>
+              )}
+            </section>
+            <section>
+              <h3 className="text-[11px] font-mono uppercase tracking-[0.16em] mb-3" style={{ color: "var(--y-ink-3)" }}>
+                Passés · {past.length}
+              </h3>
+              {past.length === 0 ? (
+                <div className="rounded-[24px] p-6 text-[14px]" style={{ background: "var(--y-bg-soft)", color: "var(--y-ink-3)" }}>
+                  Vos entretiens passés s&apos;afficheront ici.
+                </div>
+              ) : (
+                <div className="flex flex-col gap-2.5">
+                  {past.map(({ e, offre }) => <InterviewCard key={e.id} e={e} offre={offre} upcoming={false} />)}
+                </div>
+              )}
+            </section>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-            {/* Liste candidatures */}
-            <div className="space-y-2">
-              <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
-                Candidatures actives ({accepted.length})
-              </h2>
-              {(candidatures as any[]).length === 0 ? (
-                <Card><CardContent className="py-8 text-center text-sm text-muted-foreground">Aucune candidature</CardContent></Card>
-              ) : (
-                (candidatures as any[]).map((c: any) => (
-                  <Card
-                    key={c.id}
-                    className={`cursor-pointer transition-colors hover:bg-muted/50 ${selectedId === c.id ? "border-[#a590ff] bg-purple-50/30" : ""}`}
-                    onClick={() => setSelectedId(c.id)}
-                  >
-                    <CardContent className="p-3">
-                      <div className="flex items-start gap-2">
-                        <IconBriefcase className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
-                        <div className="flex-1 min-w-0">
-                          <p className="font-medium text-sm truncate">{c.jobOffer?.title ?? "—"}</p>
-                          <p className="text-xs text-muted-foreground truncate">{c.jobOffer?.company ?? ""}</p>
-                        </div>
-                        <Badge className={`text-xs border-0 shrink-0 ${STATUT_COLORS[c.status] ?? "bg-gray-100 text-gray-700"}`}>
-                          {STATUT_LABELS[c.status] ?? c.status}
-                        </Badge>
-                      </div>
-                      {(() => {
-                        const upcoming = (c.entretiens as { dateHeure: string; statut: string }[] | undefined)?.find(
-                          (e) => e.statut === "PLANIFIE"
-                        );
-                        return upcoming ? (
-                          <div className="flex items-center gap-1 text-xs text-blue-600 dark:text-blue-400 mt-1.5 pl-6">
-                            <IconCalendar className="h-3 w-3" />
-                            Entretien le {formatEntretienDate(upcoming.dateHeure)}
-                          </div>
-                        ) : null;
-                      })()}
-                    </CardContent>
-                  </Card>
-                ))
-              )}
+          {/* ── Carnet de notes ── */}
+          <section className="mt-12">
+            <div className="flex items-center gap-2 mb-4">
+              <IconNotes size={18} style={{ color: "var(--y-ink)" }} />
+              <h3 className="text-xl font-medium tracking-[-0.03em]" style={{ color: "var(--y-ink)" }}>Mon carnet de notes</h3>
             </div>
 
-            {/* Panneau notes */}
-            <div className="lg:col-span-2">
-              {!selectedId ? (
-                <Card className="h-full border-dashed">
-                  <CardContent className="flex items-center justify-center h-48 text-muted-foreground text-sm">
-                    Sélectionnez une candidature pour voir les notes
-                  </CardContent>
-                </Card>
-              ) : (
-                <Card>
-                  <CardHeader className="pb-3">
-                    <CardTitle className="text-base flex items-center gap-2">
-                      <IconNotes className="h-5 w-5" />
-                      {selected?.jobOffer?.title ?? ""}
-                      {selected?.jobOffer?.company && (
-                        <span className="text-sm font-normal text-muted-foreground flex items-center gap-1">
-                          <IconBuilding className="h-3.5 w-3.5" />{selected.jobOffer.company}
-                        </span>
-                      )}
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    {/* Entretiens planifiés par le recruteur */}
-                    {selected?.entretiens && selected.entretiens.length > 0 && (
-                      <div className="space-y-2">
-                        <h3 className="text-sm font-semibold flex items-center gap-2">
-                          <IconCalendar className="h-4 w-4" />
-                          Entretien(s) planifié(s)
-                        </h3>
-                        {(selected.entretiens as {
-                          id: string; titre: string; dateHeure: string;
-                          type: string; lieu: string | null; statut: string;
-                        }[]).map((e) => (
-                          <div key={e.id} className="flex items-center justify-between gap-2 p-3 bg-muted/40 rounded-lg">
-                            <div className="min-w-0">
-                              <p className="text-sm font-medium truncate">{e.titre}</p>
-                              <p className="text-xs text-muted-foreground truncate">
-                                {formatEntretienDate(e.dateHeure)}
-                                {e.lieu && !e.lieu.startsWith("http") && ` · ${e.lieu}`}
-                              </p>
-                              {e.lieu && e.lieu.startsWith("http") && (
-                                <a
-                                  href={e.lieu}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="flex items-center gap-1 text-xs text-blue-600 hover:underline dark:text-blue-400 mt-0.5"
-                                >
-                                  <IconExternalLink className="h-3 w-3" />
-                                  Rejoindre la réunion
-                                </a>
-                              )}
+            {list.length === 0 ? (
+              <div className="rounded-[24px] p-6 text-[14px]" style={{ background: "var(--y-bg-soft)", color: "var(--y-ink-3)" }}>
+                Postulez à une offre pour pouvoir prendre des notes sur votre candidature.
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 lg:grid-cols-[280px_1fr] gap-3 items-start">
+                {/* Candidatures */}
+                <div className="flex lg:flex-col gap-2 overflow-x-auto pb-1 lg:pb-0">
+                  {list.map((c) => {
+                    const active = c.id === selectedId;
+                    return (
+                      <button
+                        key={c.id}
+                        onClick={() => setSelectedId(c.id)}
+                        className="shrink-0 lg:shrink text-left rounded-[20px] p-4 min-w-[220px] lg:min-w-0 transition-colors"
+                        style={active ? { background: "var(--y-bg-ink)" } : { background: "var(--y-bg-pure)", boxShadow: "inset 0 0 0 1px var(--y-line)" }}
+                      >
+                        <div className="text-[14px] font-medium truncate" style={{ color: active ? "#fff" : "var(--y-ink)" }}>{c.jobOffer?.title ?? "—"}</div>
+                        <div className="mt-0.5 flex items-center justify-between gap-2 text-[12px]" style={{ color: active ? "rgba(255,255,255,0.6)" : "var(--y-ink-3)" }}>
+                          <span className="truncate">{c.jobOffer?.company ?? ""}</span>
+                          <span className="shrink-0">{CAND_STATUT[c.status] ?? c.status}</span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Notes */}
+                <div className="rounded-[28px] p-5 md:p-7" style={{ background: "var(--y-bg-pure)", boxShadow: "inset 0 0 0 1px var(--y-line)" }}>
+                  <div className="text-[13px]" style={{ color: "var(--y-ink-3)" }}>Notes pour</div>
+                  <div className="text-lg font-medium tracking-[-0.025em]" style={{ color: "var(--y-ink)" }}>
+                    {selected?.jobOffer?.title}
+                    {selected?.jobOffer?.company && <span style={{ color: "var(--y-ink-4)" }}> · {selected.jobOffer.company}</span>}
+                  </div>
+
+                  {/* Ajout */}
+                  <div className="mt-5 rounded-[22px] p-3" style={{ background: "var(--y-bg-soft)" }}>
+                    <textarea
+                      value={newNote}
+                      onChange={(e) => setNewNote(e.target.value)}
+                      placeholder="Impressions, questions posées, salaire évoqué, prochaines étapes…"
+                      rows={3}
+                      className="w-full resize-none bg-transparent px-2 py-1.5 text-[14.5px] leading-relaxed outline-none"
+                      style={{ color: "var(--y-ink)" }}
+                    />
+                    <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                      <Popover open={dateOpen} onOpenChange={setDateOpen}>
+                        <PopoverTrigger asChild>
+                          <button
+                            type="button"
+                            className="h-9 pl-3 pr-2 rounded-full text-[13px] inline-flex items-center gap-1.5"
+                            style={{ background: "var(--y-bg-pure)", color: entretienDate ? "var(--y-ink)" : "var(--y-ink-3)" }}
+                          >
+                            <IconCalendarEvent size={14} />
+                            {entretienDate ? `Entretien du ${entretienDate.toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}` : "Lier à une date d'entretien"}
+                            {entretienDate ? (
+                              <span
+                                role="button"
+                                aria-label="Retirer la date"
+                                onClick={(ev) => { ev.stopPropagation(); setEntretienDate(undefined); }}
+                                className="w-5 h-5 rounded-full flex items-center justify-center hover:bg-black/5"
+                              >
+                                <IconX size={12} />
+                              </span>
+                            ) : (
+                              <IconChevronDown size={14} />
+                            )}
+                          </button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0 rounded-2xl" align="start">
+                          <Calendar
+                            mode="single"
+                            selected={entretienDate}
+                            captionLayout="dropdown"
+                            onSelect={(date) => {
+                              setEntretienDate(date);
+                              setDateOpen(false);
+                            }}
+                          />
+                        </PopoverContent>
+                      </Popover>
+                      <button
+                        onClick={handleAddNote}
+                        disabled={!newNote.trim() || addNote.isPending}
+                        className="h-9 px-4 rounded-full text-[11.5px] font-mono uppercase tracking-[0.08em] font-medium disabled:opacity-40"
+                        style={{ background: "var(--y-lime)", color: "var(--y-lime-ink)" }}
+                      >
+                        {addNote.isPending ? "Ajout…" : "Ajouter la note"}
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Liste */}
+                  <div className="mt-5">
+                    {notesLoading ? (
+                      <div className="yl-skel h-20" style={{ borderRadius: 20 }} />
+                    ) : !notesData || notesData.length === 0 ? (
+                      <p className="py-6 text-center text-[14px]" style={{ color: "var(--y-ink-3)" }}>Aucune note pour cette candidature.</p>
+                    ) : (
+                      <ol className="relative flex flex-col gap-4 pl-6">
+                        <span className="absolute left-[7px] top-2 bottom-2 w-px" style={{ background: "var(--y-line-2)" }} aria-hidden="true" />
+                        {notesData.map((note: any) => (
+                          <li key={note.id} className="relative group">
+                            <span className="absolute -left-6 top-1.5 w-[15px] h-[15px] rounded-full" style={{ background: "var(--y-bg-pure)", boxShadow: "inset 0 0 0 3px var(--y-primary)" }} />
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-[12px]" style={{ color: "var(--y-ink-3)" }}>
+                                {new Date(note.createdAt).toLocaleDateString("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}
+                                {note.entretienDate && (
+                                  <span className="ml-2 px-2 py-0.5 rounded-full text-[11px]" style={{ background: "var(--y-primary-50)", color: "var(--y-primary-700)" }}>
+                                    Entretien du {new Date(note.entretienDate).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}
+                                  </span>
+                                )}
+                              </span>
+                              <button
+                                onClick={() => deleteNote.mutate({ appId: selectedId!, noteId: note.id })}
+                                className="w-8 h-8 rounded-full flex items-center justify-center opacity-60 hover:opacity-100 hover:bg-[rgba(220,38,38,0.08)]"
+                                style={{ color: "#dc2626" }}
+                                aria-label="Supprimer la note"
+                              >
+                                <IconTrash size={14} />
+                              </button>
                             </div>
-                            <div className="flex items-center gap-1.5 shrink-0">
-                              <Badge variant="outline" className="text-xs">
-                                {ENTRETIEN_TYPE_LABELS[e.type] ?? e.type}
-                              </Badge>
-                              <Badge className={`text-xs border-0 ${ENTRETIEN_STATUT_COLORS[e.statut] ?? "bg-gray-100 text-gray-700"}`}>
-                                {ENTRETIEN_STATUT_LABELS[e.statut] ?? e.statut}
-                              </Badge>
-                            </div>
-                          </div>
+                            <p className="mt-1 text-[14.5px] leading-relaxed whitespace-pre-wrap" style={{ color: "var(--y-ink)" }}>{note.content}</p>
+                          </li>
                         ))}
-                      </div>
+                      </ol>
                     )}
-
-                    {/* Ajouter une note */}
-                    <div className="space-y-2 p-3 bg-muted/40 rounded-lg">
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        <div className="space-y-1">
-                          <Label className="text-xs">Date d'entretien (optionnel)</Label>
-                          <Popover open={dateOpen} onOpenChange={setDateOpen}>
-                            <PopoverTrigger asChild>
-                              <Button variant="outline" className="h-8 w-full justify-between text-xs font-normal">
-                                {entretienDate
-                                  ? entretienDate.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })
-                                  : "Sélectionner une date"}
-                                <ChevronDownIcon className="h-3.5 w-3.5 opacity-50" />
-                              </Button>
-                            </PopoverTrigger>
-                            <PopoverContent className="w-auto p-0" align="start">
-                              <Calendar
-                                mode="single"
-                                selected={entretienDate}
-                                captionLayout="dropdown"
-                                onSelect={(date) => {
-                                  setEntretienDate(date);
-                                  setDateOpen(false);
-                                }}
-                              />
-                            </PopoverContent>
-                          </Popover>
-                        </div>
-                      </div>
-                      <Textarea
-                        value={newNote}
-                        onChange={(e) => setNewNote(e.target.value)}
-                        placeholder="Notez vos impressions, questions posées, salaire discuté..."
-                        className="min-h-[80px] text-sm"
-                      />
-                      <Button size="sm" onClick={handleAddNote} disabled={!newNote.trim() || addNote.isPending} className="bg-[#a590ff] text-white hover:bg-[#a590ff]/90">
-                        <IconPlus className="h-3.5 w-3.5 mr-1.5" />
-                        Ajouter la note
-                      </Button>
-                    </div>
-
-                    {/* Notes existantes */}
-                    <div className="space-y-2">
-                      {!notesData || notesData.length === 0 ? (
-                        <p className="text-sm text-muted-foreground text-center py-4">Aucune note pour cette candidature</p>
-                      ) : (
-                        notesData.map((note: any) => (
-                          <div key={note.id} className="flex items-start gap-2 p-3 bg-background border rounded-lg">
-                            <div className="flex-1 min-w-0">
-                              {note.entretienDate && (
-                                <Badge variant="outline" className="text-xs mb-1.5 gap-1">
-                                  <IconCalendar className="h-3 w-3" />
-                                  Entretien du {new Date(note.entretienDate).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}
-                                </Badge>
-                              )}
-                              <p className="text-sm whitespace-pre-wrap">{note.content}</p>
-                              <p className="text-xs text-muted-foreground mt-1">
-                                {new Date(note.createdAt).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" })}
-                              </p>
-                            </div>
-                            <Button variant="ghost" size="sm" className="shrink-0 h-7 w-7 p-0"
-                              onClick={() => deleteNote.mutate({ appId: selectedId, noteId: note.id })}>
-                              <IconTrash className="h-3.5 w-3.5 text-muted-foreground" />
-                            </Button>
-                          </div>
-                        ))
-                      )}
-                    </div>
-                  </CardContent>
-                </Card>
-              )}
-            </div>
-          </div>
+                  </div>
+                </div>
+              </div>
+            )}
+          </section>
         </div>
       </div>
     </>

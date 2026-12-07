@@ -182,14 +182,14 @@ export function DocumentsSection({ candidatId }: DocumentsSectionProps) {
         <CardHeader><CardTitle className="text-base">Pas encore de CV ?</CardTitle></CardHeader>
         <CardContent><p className="text-sm text-muted-foreground">Créez un CV professionnel en quelques clics sur cv.ylsix.com.</p></CardContent>
         <CardFooter>
-          <Button className="bg-[#a590ff] text-white hover:bg-[#a590ff]/90" onClick={() => window.open("https://cv.ylsix.com/", "_blank")}>
+          <Button className="bg-[var(--y-bg-ink)] text-white hover:bg-[var(--y-bg-ink)]/90" onClick={() => window.open("https://cv.ylsix.com/", "_blank")}>
             <Plus className="h-4 w-4 mr-2" />Créer un CV
           </Button>
         </CardFooter>
       </Card>
 
       <div>
-        <h3 className="text-2xl font-bold text-[#a590ff]">Documents</h3>
+        <h3 className="text-2xl font-medium tracking-[-0.035em] text-[var(--y-ink)]">Mes fichiers</h3>
         <p className="text-muted-foreground">Gérez vos CV, lettres de motivation et autres documents</p>
       </div>
 
@@ -198,11 +198,11 @@ export function DocumentsSection({ candidatId }: DocumentsSectionProps) {
         <CardHeader>
           <div className="flex items-center justify-between">
             <div>
-              <CardTitle className="text-[#a590ff]">CV</CardTitle>
+              <CardTitle className="text-[var(--y-ink)]">CV</CardTitle>
               <CardDescription>Téléchargez et gérez vos fichiers CV (PDF, DOC, DOCX). Marquez un CV comme principal avec ⭐.</CardDescription>
             </div>
             <div>
-              <Button onClick={() => document.getElementById("cv-upload")?.click()} disabled={uploading} size="sm" className="bg-[#a590ff] text-white hover:bg-[#a590ff]/90">
+              <Button onClick={() => document.getElementById("cv-upload")?.click()} disabled={uploading} size="sm" className="bg-[var(--y-bg-ink)] text-white hover:bg-[var(--y-bg-ink)]/90">
                 <Upload className="h-4 w-4 mr-2" />{uploading ? "Upload..." : "Télécharger CV"}
               </Button>
               <input id="cv-upload" type="file" accept=".pdf,.doc,.docx" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFileUpload(f, "cv"); e.target.value = ""; }} />
@@ -225,11 +225,11 @@ export function DocumentsSection({ candidatId }: DocumentsSectionProps) {
         <CardHeader>
           <div className="flex items-center justify-between">
             <div>
-              <CardTitle className="text-[#a590ff]">Lettres de motivation</CardTitle>
+              <CardTitle className="text-[var(--y-ink)]">Lettres de motivation</CardTitle>
               <CardDescription>Téléchargez et gérez vos lettres de motivation</CardDescription>
             </div>
             <div>
-              <Button onClick={() => document.getElementById("lettre-upload")?.click()} disabled={uploading} size="sm" className="bg-[#a590ff] text-white hover:bg-[#a590ff]/90">
+              <Button onClick={() => document.getElementById("lettre-upload")?.click()} disabled={uploading} size="sm" className="bg-[var(--y-bg-ink)] text-white hover:bg-[var(--y-bg-ink)]/90">
                 <Upload className="h-4 w-4 mr-2" />{uploading ? "Upload..." : "Télécharger"}
               </Button>
               <input id="lettre-upload" type="file" accept=".pdf,.doc,.docx" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFileUpload(f, "lettre"); e.target.value = ""; }} />
@@ -250,11 +250,11 @@ export function DocumentsSection({ candidatId }: DocumentsSectionProps) {
         <CardHeader>
           <div className="flex items-center justify-between">
             <div>
-              <CardTitle className="text-[#a590ff]">Autres documents</CardTitle>
+              <CardTitle className="text-[var(--y-ink)]">Autres documents</CardTitle>
               <CardDescription>Certificats, attestations, etc.</CardDescription>
             </div>
             <div>
-              <Button onClick={() => document.getElementById("autre-upload")?.click()} disabled={uploading} size="sm" variant="outline" className="bg-[#a590ff] text-white hover:bg-[#a590ff]/90">
+              <Button onClick={() => document.getElementById("autre-upload")?.click()} disabled={uploading} size="sm" variant="outline" className="bg-[var(--y-bg-ink)] text-white hover:bg-[var(--y-bg-ink)]/90">
                 <Upload className="h-4 w-4 mr-2" />{uploading ? "Upload..." : "Télécharger"}
               </Button>
               <input id="autre-upload" type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFileUpload(f, "autre"); e.target.value = ""; }} />

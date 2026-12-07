@@ -9,25 +9,8 @@ import {
 } from "@/lib/hooks/use-recruteurs";
 import { useOffers } from "@/lib/hooks/use-offers";
 import { useCandidatures } from "@/lib/hooks/use-candidatures";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { SiteHeader } from "@/components/site-header";
 import {
-  IconChartBar,
   IconTrendingUp,
   IconTrendingDown,
   IconUsers,
@@ -36,7 +19,6 @@ import {
   IconCalendar,
   IconDownload,
   IconMapPin,
-  IconStar,
   IconPrinter,
 } from "@tabler/icons-react";
 
@@ -412,490 +394,347 @@ export default function StatistiquesRapportsPage() {
   const showCandidats = vue === "global" || vue === "candidats";
   const showPerformance = vue === "global" || vue === "performance";
 
+  const VUES = [
+    { value: "global", label: "Vue globale" },
+    { value: "offres", label: "Offres" },
+    { value: "candidats", label: "Candidats" },
+    { value: "performance", label: "Performance" },
+  ];
+  const PERIODES_COURTES: Record<string, string> = { "30": "30 j", "90": "3 mois", "365": "12 mois", all: "Tout" };
+
+  const card = "rounded-[28px] p-6 md:p-7";
+  const cardStyle = { background: "var(--y-bg-pure)", boxShadow: "inset 0 0 0 1px var(--y-line)" };
+  const titre = "text-lg font-medium tracking-[-0.025em]";
+  const sousTitre = "text-[13px] mt-0.5";
+
+  const repartition = [
+    { label: "En attente", value: candidaturesStats.enAttente, color: "var(--y-ink-4)" },
+    { label: "En révision", value: candidaturesStats.enRevision, color: "var(--y-primary)" },
+    { label: "Acceptées", value: candidaturesStats.acceptees, color: "var(--y-lime-600)" },
+    { label: "Refusées", value: candidaturesStats.refusees, color: "var(--y-ink)" },
+  ];
+
+  const Vide = ({ texte }: { texte: string }) => (
+    <p className="mt-4 text-[13px]" style={{ color: "var(--y-ink-3)" }}>{texte}</p>
+  );
+
+  const Classement = ({ items, couleur }: { items: { nom: string; valeur: number; pct: number; detail?: string }[]; couleur: string }) => (
+    <ol className="mt-5 flex flex-col gap-3.5">
+      {items.map((it, i) => (
+        <li key={it.nom}>
+          <div className="flex items-baseline justify-between gap-3 text-[14px]">
+            <span className="flex items-baseline gap-2.5 min-w-0">
+              <span className="text-[11px] font-mono tabular-nums" style={{ color: "var(--y-ink-4)" }}>{String(i + 1).padStart(2, "0")}</span>
+              <span className="truncate" style={{ color: "var(--y-ink)" }}>{it.nom}</span>
+            </span>
+            <span className="shrink-0 tabular-nums font-medium" style={{ color: "var(--y-ink)" }}>
+              {it.valeur}
+              {it.detail && <span className="font-normal" style={{ color: "var(--y-ink-3)" }}> {it.detail}</span>}
+            </span>
+          </div>
+          <div className="mt-1.5 h-1.5 rounded-full overflow-hidden" style={{ background: "var(--y-bg-soft)" }}>
+            <div className="h-full rounded-full" style={{ width: `${Math.max(it.pct, 2)}%`, background: couleur }} />
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+
+  const Barres = ({ data, max, couleur, accent }: { data: { mois: string; valeur: number }[]; max: number; couleur: string; accent: string }) => (
+    <div className="mt-6 grid grid-cols-6 gap-2 md:gap-3 items-end h-44">
+      {data.map((d, i) => {
+        const last = i === data.length - 1;
+        return (
+          <div key={d.mois} className="flex flex-col items-center justify-end h-full gap-2">
+            <span className="text-[12px] font-medium tabular-nums" style={{ color: d.valeur ? "var(--y-ink)" : "var(--y-ink-4)" }}>{d.valeur}</span>
+            <div
+              className="w-full rounded-t-xl rounded-b-md transition-all duration-500"
+              style={{ height: `${Math.max((d.valeur / max) * 100, 3)}%`, background: d.valeur ? (last ? accent : couleur) : "var(--y-bg-soft)" }}
+            />
+            <span className="text-[11px] font-mono uppercase tracking-[0.06em]" style={{ color: "var(--y-ink-3)" }}>{d.mois.replace(".", "")}</span>
+          </div>
+        );
+      })}
+    </div>
+  );
+
   return (
     <RequirePlan minPlan="PME" featureName="Statistiques et rapports">
       <>
-      <SiteHeader title="Statistiques et rapports" />
-      <div className="flex flex-1 flex-col">
-        <div className="@container/main flex flex-1 flex-col gap-2">
-          <div className="flex flex-col gap-4 py-4 md:gap-6 md:py-6">
-            <div className="px-4 lg:px-6">
-              {/* Header */}
-              <div className="mb-6">
-                <h1 className="text-2xl font-bold flex items-center gap-2">
-                  <IconChartBar className="h-6 w-6" />
-                  Statistiques et rapports
-                </h1>
-                <p className="text-muted-foreground mt-2">
-                  Analysez vos performances de recrutement et générez des
-                  rapports détaillés
-                </p>
-              </div>
-
-              {/* Contrôles */}
-              <Card className="mb-6 print:hidden">
-                <CardContent className="p-4">
-                  <div className="flex flex-col md:flex-row gap-4 items-center justify-between">
-                    <div className="flex gap-4">
-                      <div className="space-y-2">
-                        <label className="text-sm font-medium">Période</label>
-                        <Select value={periode} onValueChange={setPeriode}>
-                          <SelectTrigger className="w-[180px]">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {PERIOD_OPTIONS.map((o) => (
-                              <SelectItem key={o.value} value={o.value}>
-                                {o.label}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                      <div className="space-y-2">
-                        <label className="text-sm font-medium">Vue</label>
-                        <Select value={vue} onValueChange={setVue}>
-                          <SelectTrigger className="w-[140px]">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="global">Globale</SelectItem>
-                            <SelectItem value="offres">Par offres</SelectItem>
-                            <SelectItem value="candidats">
-                              Par candidats
-                            </SelectItem>
-                            <SelectItem value="performance">
-                              Performance
-                            </SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </div>
-                    </div>
-                    <div className="flex gap-2">
-                      <Button variant="outline" onClick={generateRapport}>
-                        <IconPrinter className="h-4 w-4" />
-                        Générer rapport
-                      </Button>
-                      <Button variant="outline" onClick={exportData}>
-                        <IconDownload className="h-4 w-4" />
-                        Exporter données (CSV)
-                      </Button>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              {isLoading ? (
-                <div className="flex h-32 items-center justify-center text-muted-foreground">
-                  Chargement des statistiques...
-                </div>
-              ) : (
-              <>
-              {/* Métriques principales */}
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-                <Card>
-                  <CardContent className="p-4">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <p className="text-sm text-muted-foreground">
-                          Offres actives
-                        </p>
-                        <p className="text-2xl font-bold">
-                          {offresStats.actives}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          {offresStats.total} au total
-                        </p>
-                      </div>
-                      <IconBriefcase className="h-8 w-8 text-blue-500" />
-                    </div>
-                  </CardContent>
-                </Card>
-                <Card>
-                  <CardContent className="p-4">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <p className="text-sm text-muted-foreground">
-                          Candidatures
-                        </p>
-                        <p className="text-2xl font-bold">
-                          {candidaturesStats.total}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          sur {PERIOD_LABELS[periode]?.toLowerCase()}
-                        </p>
-                      </div>
-                      <IconMail className="h-8 w-8 text-green-500" />
-                    </div>
-                  </CardContent>
-                </Card>
-                <Card>
-                  <CardContent className="p-4">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <p className="text-sm text-muted-foreground">
-                          Taux de conversion
-                        </p>
-                        <p className="text-2xl font-bold">
-                          {performanceStats.tauxConversion.toFixed(1)}%
-                        </p>
-                        <p className="text-xs text-muted-foreground flex items-center gap-1">
-                          {candidaturesStats.acceptees} accepté(s) sur{" "}
-                          {candidaturesStats.total}
-                        </p>
-                      </div>
-                      <IconTrendingUp className="h-8 w-8 text-purple-500" />
-                    </div>
-                  </CardContent>
-                </Card>
-                <Card>
-                  <CardContent className="p-4">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <p className="text-sm text-muted-foreground">
-                          Temps moyen de traitement
-                        </p>
-                        <p className="text-2xl font-bold">
-                          {performanceStats.tempsMoyenTraitement > 0
-                            ? `${performanceStats.tempsMoyenTraitement.toFixed(1)}j`
-                            : "—"}
-                        </p>
-                        <p className="text-xs text-muted-foreground flex items-center gap-1">
-                          Du dépôt à la décision
-                        </p>
-                      </div>
-                      <IconCalendar className="h-8 w-8 text-orange-500" />
-                    </div>
-                  </CardContent>
-                </Card>
-              </div>
-
-              {/* Graphiques et analyses */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-                {/* Évolution des candidatures */}
-                {(showOffres || showCandidats) && (
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <IconChartBar className="h-5 w-5" />
-                      Évolution des candidatures
-                    </CardTitle>
-                    <CardDescription>
-                      Nombre de candidatures reçues par mois (6 derniers mois)
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-4">
-                      {evolution.candidatures.map((item, index) => (
-                        <div
-                          key={index}
-                          className="flex items-center justify-between"
-                        >
-                          <span className="text-sm font-medium capitalize">
-                            {item.mois}
-                          </span>
-                          <div className="flex items-center gap-2">
-                            <div className="w-32 bg-gray-200 rounded-full h-2">
-                              <div
-                                className="bg-blue-500 h-2 rounded-full"
-                                style={{
-                                  width: `${(item.valeur / maxCandidaturesEvolution) * 100}%`,
-                                }}
-                              ></div>
-                            </div>
-                            <span className="text-sm text-muted-foreground w-8">
-                              {item.valeur}
-                            </span>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </CardContent>
-                </Card>
-                )}
-
-                {/* Évolution des offres */}
-                {showOffres && (
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <IconBriefcase className="h-5 w-5" />
-                      Évolution des offres publiées
-                    </CardTitle>
-                    <CardDescription>
-                      Nombre d'offres créées par mois (6 derniers mois)
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-4">
-                      {evolution.offres.map((item, index) => (
-                        <div
-                          key={index}
-                          className="flex items-center justify-between"
-                        >
-                          <span className="text-sm font-medium capitalize">
-                            {item.mois}
-                          </span>
-                          <div className="flex items-center gap-2">
-                            <div className="w-32 bg-gray-200 rounded-full h-2">
-                              <div
-                                className="bg-orange-500 h-2 rounded-full"
-                                style={{
-                                  width: `${(item.valeur / maxOffresEvolution) * 100}%`,
-                                }}
-                              ></div>
-                            </div>
-                            <span className="text-sm text-muted-foreground w-8">
-                              {item.valeur}
-                            </span>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </CardContent>
-                </Card>
-                )}
-
-                {/* Top compétences */}
-                {showCandidats && (
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <IconUsers className="h-5 w-5" />
-                      Top compétences des candidats
-                    </CardTitle>
-                    <CardDescription>
-                      Compétences les plus représentées chez vos candidats
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    {topCompetences.length === 0 ? (
-                      <p className="text-sm text-muted-foreground">
-                        Aucune donnée de compétences disponible.
-                      </p>
-                    ) : (
-                    <div className="space-y-4">
-                      {topCompetences.map((competence, index) => (
-                        <div
-                          key={index}
-                          className="flex items-center justify-between"
-                        >
-                          <div className="flex items-center gap-2">
-                            <Badge variant="secondary">{competence.nom}</Badge>
-                            <span className="text-sm text-muted-foreground">
-                              {competence.candidats} candidat(s)
-                            </span>
-                          </div>
-                          <span className="text-sm font-medium">
-                            {competence.pourcentage}%
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                    )}
-                  </CardContent>
-                </Card>
-                )}
-              </div>
-
-              {/* Analyses détaillées */}
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
-                {/* Top offres */}
-                {showOffres && (
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <IconBriefcase className="h-5 w-5" />
-                      Offres les plus demandées
-                    </CardTitle>
-                    <CardDescription>
-                      Offres ayant reçu le plus de candidatures
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    {topOffres.length === 0 ? (
-                      <p className="text-sm text-muted-foreground">
-                        Aucune candidature sur cette période.
-                      </p>
-                    ) : (
-                    <div className="space-y-3">
-                      {topOffres.map((offre, index) => (
-                        <div key={index} className="space-y-1">
-                          <div className="flex justify-between text-sm gap-2">
-                            <span className="truncate">{offre.titre}</span>
-                            <span className="font-medium shrink-0">
-                              {offre.candidatures}
-                            </span>
-                          </div>
-                          <div className="w-full bg-gray-200 rounded-full h-2">
-                            <div
-                              className="bg-blue-500 h-2 rounded-full"
-                              style={{ width: `${offre.pourcentage}%` }}
-                            ></div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                    )}
-                  </CardContent>
-                </Card>
-                )}
-
-                {/* Répartition géographique */}
-                {showCandidats && (
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <IconMapPin className="h-5 w-5" />
-                      Répartition géographique
-                    </CardTitle>
-                    <CardDescription>
-                      Localisation des candidats
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    {lieux.length === 0 ? (
-                      <p className="text-sm text-muted-foreground">
-                        Aucune donnée de localisation disponible.
-                      </p>
-                    ) : (
-                    <div className="space-y-3">
-                      {lieux.map((lieu, index) => (
-                        <div key={index} className="space-y-1">
-                          <div className="flex justify-between text-sm">
-                            <span>{lieu.lieu}</span>
-                            <span className="font-medium">
-                              {lieu.candidats}
-                            </span>
-                          </div>
-                          <div className="w-full bg-gray-200 rounded-full h-2">
-                            <div
-                              className="bg-purple-500 h-2 rounded-full"
-                              style={{ width: `${lieu.pourcentage}%` }}
-                            ></div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                    )}
-                  </CardContent>
-                </Card>
-                )}
-
-                {/* Indicateurs de performance */}
-                {showPerformance && (
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <IconTrendingUp className="h-5 w-5" />
-                      Indicateurs clés
-                    </CardTitle>
-                    <CardDescription>Métriques de performance</CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-4">
-                      <div className="flex justify-between items-center">
-                        <span className="text-sm">Taux de réponse</span>
-                        <span className="font-bold text-green-600">
-                          {performanceStats.tauxReponse.toFixed(1)}%
-                        </span>
-                      </div>
-                      <div className="flex justify-between items-center">
-                        <span className="text-sm">Note moyenne des candidats</span>
-                        <div className="flex items-center gap-1">
-                          <span className="font-bold">
-                            {performanceStats.noted > 0
-                              ? performanceStats.noteMoyenne.toFixed(1)
-                              : "—"}
-                          </span>
-                          <IconStar className="h-4 w-4 text-yellow-500 fill-current" />
-                        </div>
-                      </div>
-                      <div className="flex justify-between items-center">
-                        <span className="text-sm">Candidats favoris</span>
-                        <span className="font-bold">
-                          {candidatsStats.favoris}
-                        </span>
-                      </div>
-                      <div className="flex justify-between items-center">
-                        <span className="text-sm">Candidats contactés</span>
-                        <span className="font-bold">
-                          {candidatsStats.contactes}
-                        </span>
-                      </div>
-                      <div className="flex justify-between items-center">
-                        <span className="text-sm">Candidats au total</span>
-                        <span className="font-bold">
-                          {candidatsStats.total}
-                        </span>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-                )}
-              </div>
-
-              {/* Résumé et recommandations */}
-              {showPerformance && (
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <IconChartBar className="h-5 w-5" />
-                    Résumé et recommandations
-                  </CardTitle>
-                  <CardDescription>
-                    Analyse de vos performances et suggestions d'amélioration
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div>
-                      <h4 className="font-semibold mb-3 text-green-600">
-                        Points positifs
-                      </h4>
-                      {recommandations.positifs.length === 0 ? (
-                        <p className="text-sm text-muted-foreground">
-                          Pas encore assez de données.
-                        </p>
-                      ) : (
-                      <ul className="space-y-2 text-sm">
-                        {recommandations.positifs.map((p, i) => (
-                          <li key={i} className="flex items-start gap-2">
-                            <span className="text-green-500 mt-1">•</span>
-                            <span>{p}</span>
-                          </li>
-                        ))}
-                      </ul>
-                      )}
-                    </div>
-                    <div>
-                      <h4 className="font-semibold mb-3 text-orange-600">
-                        Axes d'amélioration
-                      </h4>
-                      {recommandations.ameliorations.length === 0 ? (
-                        <p className="text-sm text-muted-foreground">
-                          Rien à signaler pour le moment.
-                        </p>
-                      ) : (
-                      <ul className="space-y-2 text-sm">
-                        {recommandations.ameliorations.map((a, i) => (
-                          <li key={i} className="flex items-start gap-2">
-                            <span className="text-orange-500 mt-1">•</span>
-                            <span>{a}</span>
-                          </li>
-                        ))}
-                      </ul>
-                      )}
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-              )}
-              </>
-              )}
-            </div>
+      <SiteHeader title="Statistiques" />
+      <div className="max-w-7xl mx-auto px-4 lg:px-8 py-8 lg:py-10">
+        {/* ── En-tête ── */}
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5">
+          <div>
+            <p className="text-[11px] font-mono uppercase tracking-[0.18em] inline-flex items-center gap-2" style={{ color: "var(--y-ink-3)" }}>
+              <span className="w-1 h-1 rounded-full" style={{ background: "var(--y-ink)" }} />
+              Statistiques · {PERIOD_LABELS[periode]}
+            </p>
+            <h2 className="mt-3 text-[2rem] md:text-[2.6rem] leading-[1.05] font-medium tracking-[-0.045em]" style={{ color: "var(--y-ink)" }}>
+              Vos recrutements,
+              <br />
+              <span style={{ color: "var(--y-ink-4)" }}>
+                {candidaturesStats.total} candidature{candidaturesStats.total > 1 ? "s" : ""} reçue{candidaturesStats.total > 1 ? "s" : ""}.
+              </span>
+            </h2>
+          </div>
+          <div className="flex flex-wrap gap-2 print:hidden">
+            <button
+              onClick={generateRapport}
+              className="h-10 px-4 rounded-full text-[11.5px] font-mono uppercase tracking-[0.08em] inline-flex items-center gap-2"
+              style={{ color: "var(--y-ink)", boxShadow: "inset 0 0 0 1px var(--y-line-2)" }}
+            >
+              <IconPrinter size={15} /> Rapport PDF
+            </button>
+            <button
+              onClick={exportData}
+              className="h-10 pl-4 pr-1.5 rounded-full text-[11.5px] font-mono uppercase tracking-[0.08em] font-medium inline-flex items-center gap-2"
+              style={{ background: "var(--y-lime)", color: "var(--y-lime-ink)" }}
+            >
+              Exporter en CSV
+              <span className="w-7 h-7 rounded-full flex items-center justify-center" style={{ background: "var(--y-lime-ink)", color: "var(--y-lime)" }}>
+                <IconDownload size={14} />
+              </span>
+            </button>
           </div>
         </div>
+
+        {/* ── Filtres ── */}
+        <div className="mt-6 flex flex-wrap items-center gap-3 print:hidden">
+          <div className="inline-flex p-1 rounded-full" style={{ background: "var(--y-bg-soft)" }} role="tablist" aria-label="Période">
+            {PERIOD_OPTIONS.map((o) => (
+              <button
+                key={o.value}
+                role="tab"
+                aria-selected={periode === o.value}
+                onClick={() => setPeriode(o.value)}
+                className="h-9 px-4 rounded-full text-[13px]"
+                style={periode === o.value ? { background: "var(--y-bg-ink)", color: "#fff" } : { color: "var(--y-ink-2)" }}
+              >
+                {PERIODES_COURTES[o.value]}
+              </button>
+            ))}
+          </div>
+          <div className="flex flex-wrap gap-2" role="tablist" aria-label="Vue">
+            {VUES.map((v) => (
+              <button
+                key={v.value}
+                role="tab"
+                aria-selected={vue === v.value}
+                onClick={() => setVue(v.value)}
+                className="h-9 px-4 rounded-full text-[13px]"
+                style={vue === v.value ? { background: "var(--y-primary)", color: "#fff" } : { color: "var(--y-ink-2)", boxShadow: "inset 0 0 0 1px var(--y-line-2)" }}
+              >
+                {v.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {isLoading ? (
+          <div className="mt-8 grid grid-cols-2 lg:grid-cols-4 gap-3">
+            {[0, 1, 2, 3].map((i) => <div key={i} className="yl-skel h-32" style={{ borderRadius: 24 }} />)}
+          </div>
+        ) : (
+          <>
+            {/* ── Chiffres clés ── */}
+            <div className="mt-8 grid grid-cols-2 lg:grid-cols-4 gap-3">
+              {[
+                { label: "Offres actives", value: String(offresStats.actives), sub: `${offresStats.total} au total`, icon: IconBriefcase, tone: "violet" },
+                { label: "Candidatures", value: String(candidaturesStats.total), sub: PERIOD_LABELS[periode].toLowerCase(), icon: IconMail, tone: "white" },
+                { label: "Taux de conversion", value: `${performanceStats.tauxConversion.toFixed(0)} %`, sub: `${candidaturesStats.acceptees} acceptée${candidaturesStats.acceptees > 1 ? "s" : ""} sur ${candidaturesStats.total}`, icon: IconTrendingUp, tone: "lime" },
+                {
+                  label: "Délai de traitement",
+                  value: performanceStats.tempsMoyenTraitement > 0 ? `${performanceStats.tempsMoyenTraitement.toFixed(1)} j` : "—",
+                  sub: "du dépôt à la décision",
+                  icon: IconCalendar,
+                  tone: "ink",
+                },
+              ].map((k) => (
+                <div
+                  key={k.label}
+                  className="rounded-[24px] p-5 flex flex-col min-h-[140px]"
+                  style={
+                    k.tone === "violet" ? { background: "var(--y-primary)" }
+                      : k.tone === "lime" ? { background: "var(--y-lime)" }
+                        : k.tone === "ink" ? { background: "var(--y-bg-ink)" }
+                          : cardStyle
+                  }
+                >
+                  {(() => {
+                    const onDark = k.tone === "violet" || k.tone === "ink";
+                    const ink = onDark ? "#fff" : k.tone === "lime" ? "var(--y-lime-ink)" : "var(--y-ink)";
+                    const sub = k.tone === "violet" ? "rgba(255,255,255,0.9)" : onDark ? "rgba(255,255,255,0.65)" : k.tone === "lime" ? "rgba(19,17,28,0.7)" : "var(--y-ink-3)";
+                    return (
+                      <>
+                        <div className="flex items-start justify-between gap-2">
+                          <span className="text-[13px]" style={{ color: sub }}>{k.label}</span>
+                          <k.icon size={17} style={{ color: ink }} />
+                        </div>
+                        <span className="mt-auto text-4xl font-medium tracking-[-0.045em]" style={{ color: ink }}>{k.value}</span>
+                        <span className="text-[12px]" style={{ color: sub }}>{k.sub}</span>
+                      </>
+                    );
+                  })()}
+                </div>
+              ))}
+            </div>
+
+            {/* ── Évolution ── */}
+            {(showOffres || showCandidats) && (
+              <div className={`mt-3 grid grid-cols-1 ${showOffres ? "lg:grid-cols-2" : ""} gap-3`}>
+                <section className={card} style={cardStyle}>
+                  <h3 className={titre} style={{ color: "var(--y-ink)" }}>Candidatures par mois</h3>
+                  <p className={sousTitre} style={{ color: "var(--y-ink-3)" }}>Les 6 derniers mois</p>
+                  <Barres data={evolution.candidatures} max={maxCandidaturesEvolution} couleur="var(--y-primary-100)" accent="var(--y-primary)" />
+                </section>
+                {showOffres && (
+                  <section className={card} style={cardStyle}>
+                    <h3 className={titre} style={{ color: "var(--y-ink)" }}>Offres publiées par mois</h3>
+                    <p className={sousTitre} style={{ color: "var(--y-ink-3)" }}>Les 6 derniers mois</p>
+                    <Barres data={evolution.offres} max={maxOffresEvolution} couleur="var(--y-bg-soft)" accent="var(--y-lime-600)" />
+                  </section>
+                )}
+              </div>
+            )}
+
+            {/* ── Répartition par statut + offres les plus demandées ── */}
+            {(showOffres || showPerformance) && (
+              <div className={`mt-3 grid grid-cols-1 ${showOffres ? "lg:grid-cols-[1fr_1fr]" : ""} gap-3`}>
+                <section className={card} style={cardStyle}>
+                  <h3 className={titre} style={{ color: "var(--y-ink)" }}>Où en sont les candidatures</h3>
+                  <p className={sousTitre} style={{ color: "var(--y-ink-3)" }}>Répartition par statut, {PERIOD_LABELS[periode].toLowerCase()}</p>
+                  {candidaturesStats.total === 0 ? (
+                    <Vide texte="Aucune candidature sur la période." />
+                  ) : (
+                    <>
+                      <div className="mt-6 flex h-4 rounded-full overflow-hidden gap-0.5" style={{ background: "var(--y-bg-soft)" }}>
+                        {repartition.filter((r) => r.value > 0).map((r) => (
+                          <div key={r.label} style={{ width: `${(r.value / candidaturesStats.total) * 100}%`, background: r.color }} title={`${r.label} : ${r.value}`} />
+                        ))}
+                      </div>
+                      <div className="mt-5 grid grid-cols-2 gap-3">
+                        {repartition.map((r) => (
+                          <div key={r.label} className="flex items-center justify-between gap-2 rounded-2xl px-4 py-3" style={{ background: "var(--y-bg-soft)" }}>
+                            <span className="inline-flex items-center gap-2 text-[13px]" style={{ color: "var(--y-ink-2)" }}>
+                              <span className="w-2.5 h-2.5 rounded-full" style={{ background: r.color }} />
+                              {r.label}
+                            </span>
+                            <span className="text-lg font-medium tabular-nums" style={{ color: "var(--y-ink)" }}>{r.value}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </>
+                  )}
+                </section>
+                {showOffres && (
+                  <section className={card} style={cardStyle}>
+                    <h3 className={titre} style={{ color: "var(--y-ink)" }}>Offres les plus demandées</h3>
+                    <p className={sousTitre} style={{ color: "var(--y-ink-3)" }}>Selon le nombre de candidatures reçues</p>
+                    {topOffres.length === 0 ? (
+                      <Vide texte="Aucune candidature sur la période." />
+                    ) : (
+                      <Classement items={topOffres.map((o) => ({ nom: o.titre, valeur: o.candidatures, pct: o.pourcentage }))} couleur="var(--y-primary)" />
+                    )}
+                  </section>
+                )}
+              </div>
+            )}
+
+            {/* ── Candidats ── */}
+            {showCandidats && (
+              <div className="mt-3 grid grid-cols-1 lg:grid-cols-2 gap-3">
+                <section className={card} style={cardStyle}>
+                  <div className="flex items-center gap-2"><IconUsers size={17} style={{ color: "var(--y-ink)" }} /><h3 className={titre} style={{ color: "var(--y-ink)" }}>Compétences les plus fréquentes</h3></div>
+                  <p className={sousTitre} style={{ color: "var(--y-ink-3)" }}>Chez les candidats qui ont postulé</p>
+                  {topCompetences.length === 0 ? (
+                    <Vide texte="Pas encore de compétences renseignées par vos candidats." />
+                  ) : (
+                    <Classement items={topCompetences.map((c) => ({ nom: c.nom, valeur: c.candidats, pct: c.pourcentage, detail: `· ${c.pourcentage} %` }))} couleur="var(--y-lime-600)" />
+                  )}
+                </section>
+                <section className={card} style={cardStyle}>
+                  <div className="flex items-center gap-2"><IconMapPin size={17} style={{ color: "var(--y-ink)" }} /><h3 className={titre} style={{ color: "var(--y-ink)" }}>Origine géographique</h3></div>
+                  <p className={sousTitre} style={{ color: "var(--y-ink-3)" }}>Ville des candidats</p>
+                  {lieux.length === 0 ? (
+                    <Vide texte="Vos candidats n'ont pas encore indiqué leur ville." />
+                  ) : (
+                    <Classement items={lieux.map((l) => ({ nom: l.lieu, valeur: l.candidats, pct: l.pourcentage, detail: `· ${l.pourcentage} %` }))} couleur="var(--y-primary)" />
+                  )}
+                </section>
+              </div>
+            )}
+
+            {/* ── Performance ── */}
+            {showPerformance && (
+              <div className="mt-3 grid grid-cols-1 lg:grid-cols-[0.8fr_1.2fr] gap-3 items-start">
+                <section className={card} style={cardStyle}>
+                  <h3 className={titre} style={{ color: "var(--y-ink)" }}>Indicateurs</h3>
+                  <dl className="mt-4 flex flex-col">
+                    {[
+                      { k: "Taux de réponse", v: `${performanceStats.tauxReponse.toFixed(0)} %`, accent: performanceStats.tauxReponse >= 50 },
+                      { k: "Note moyenne des candidats", v: performanceStats.noted > 0 ? `${performanceStats.noteMoyenne.toFixed(1)} / 5` : "—" },
+                      { k: "Candidats au total", v: String(candidatsStats.total) },
+                      { k: "Candidats contactés", v: String(candidatsStats.contactes) },
+                      { k: "Candidats favoris", v: String(candidatsStats.favoris) },
+                    ].map((row, i) => (
+                      <div key={row.k} className="flex items-center justify-between gap-3 py-3" style={{ borderTop: i ? "1px solid var(--y-line)" : "none" }}>
+                        <dt className="text-[14px]" style={{ color: "var(--y-ink-2)" }}>{row.k}</dt>
+                        <dd
+                          className="text-[15px] font-medium tabular-nums px-2.5 py-0.5 rounded-full"
+                          style={row.accent ? { background: "var(--y-lime)", color: "var(--y-lime-ink)" } : { color: "var(--y-ink)" }}
+                        >
+                          {row.v}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                </section>
+
+                <section className={card} style={{ background: "var(--y-bg-ink)" }}>
+                  <h3 className={titre} style={{ color: "#fff" }}>Résumé</h3>
+                  <p className={sousTitre} style={{ color: "rgba(255,255,255,0.6)" }}>Ce qui marche, et ce qui peut s&apos;améliorer</p>
+                  <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                      <div className="text-[11px] font-mono uppercase tracking-[0.14em]" style={{ color: "var(--y-lime)" }}>Points positifs</div>
+                      {recommandations.positifs.length === 0 ? (
+                        <p className="mt-3 text-[14px]" style={{ color: "rgba(255,255,255,0.6)" }}>Rien à signaler pour l&apos;instant.</p>
+                      ) : (
+                        <ul className="mt-3 flex flex-col gap-2.5">
+                          {recommandations.positifs.map((t) => (
+                            <li key={t} className="flex items-start gap-2.5 text-[14px] leading-snug" style={{ color: "#fff" }}>
+                              <span className="mt-0.5 w-4 h-4 rounded-full flex items-center justify-center shrink-0" style={{ background: "var(--y-lime)", color: "var(--y-lime-ink)" }}>
+                                <IconTrendingUp size={10} />
+                              </span>
+                              {t}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                    <div>
+                      <div className="text-[11px] font-mono uppercase tracking-[0.14em]" style={{ color: "#c4b5ff" }}>À améliorer</div>
+                      {recommandations.ameliorations.length === 0 ? (
+                        <p className="mt-3 text-[14px]" style={{ color: "rgba(255,255,255,0.6)" }}>Aucun point bloquant — continuez comme ça.</p>
+                      ) : (
+                        <ul className="mt-3 flex flex-col gap-2.5">
+                          {recommandations.ameliorations.map((t) => (
+                            <li key={t} className="flex items-start gap-2.5 text-[14px] leading-snug" style={{ color: "#fff" }}>
+                              <span className="mt-0.5 w-4 h-4 rounded-full flex items-center justify-center shrink-0" style={{ background: "#c4b5ff", color: "var(--y-lime-ink)" }}>
+                                <IconTrendingDown size={10} />
+                              </span>
+                              {t}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  </div>
+                </section>
+              </div>
+            )}
+          </>
+        )}
       </div>
       </>
     </RequirePlan>

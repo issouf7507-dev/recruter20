@@ -2,6 +2,7 @@
 
 import { motion } from "framer-motion";
 import { Star } from "lucide-react";
+import { Eyebrow } from "@/components/public/ui";
 
 // Logo Google « G » (4 couleurs) — inspiré des cartes d'avis du modèle
 const GoogleG = ({ size = 18 }: { size?: number }) => (
@@ -35,7 +36,7 @@ const initials = (name: string) => name.split(" ").map((n) => n[0]).slice(0, 2).
 
 export function TestimonialsSection() {
   return (
-    <section className="mt-24 md:mt-32 px-6 md:px-12 lg:px-20">
+    <section className="mt-24 md:mt-32 px-5 md:px-12 lg:px-20">
       <div className="max-w-7xl mx-auto">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -44,9 +45,9 @@ export function TestimonialsSection() {
           viewport={{ once: true }}
           className="text-center max-w-2xl mx-auto mb-12"
         >
-          <p className="text-sm font-semibold" style={{ color: "var(--y-primary-700)" }}>Témoignages</p>
-          <h2 className="mt-3 text-3xl md:text-4xl lg:text-5xl font-semibold tracking-[-0.03em]" style={{ color: "var(--y-ink)" }}>
-            Ils avancent avec Ylsix
+          <Eyebrow>Témoignages</Eyebrow>
+          <h2 className="mt-4 text-[2rem] leading-[1.08] sm:text-4xl md:text-5xl font-medium tracking-[-0.04em]" style={{ color: "var(--y-ink)" }}>
+            Ils avancent <span style={{ color: "var(--y-ink-4)" }}>avec Ylsix</span>
           </h2>
           {/* Note globale */}
           <div className="mt-5 inline-flex items-center gap-2.5 px-4 py-2 rounded-full" style={{ background: "var(--y-bg-pure)", boxShadow: "var(--y-shadow-sm)" }}>
@@ -69,8 +70,8 @@ export function TestimonialsSection() {
               whileInView={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.4, delay: (i % 3) * 0.08 }}
               viewport={{ once: true }}
-              className="flex flex-col rounded-2xl p-6"
-              style={{ background: "var(--y-bg-pure)", boxShadow: "var(--y-shadow-sm)" }}
+              className="flex flex-col rounded-3xl p-7"
+              style={{ background: i === 1 ? "var(--y-bg-ink)" : i === 3 ? "var(--y-lime)" : "var(--y-bg-soft)" }}
             >
               <div className="flex items-center gap-3">
                 <div
@@ -80,8 +81,8 @@ export function TestimonialsSection() {
                   {initials(r.name)}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <div className="text-sm font-semibold truncate" style={{ color: "var(--y-ink)" }}>{r.name}</div>
-                  <div className="text-xs truncate" style={{ color: "var(--y-ink-3)" }}>{r.role}</div>
+                  <div className="text-sm font-semibold truncate" style={{ color: i === 1 ? "#fff" : "var(--y-ink)" }}>{r.name}</div>
+                  <div className="text-xs truncate" style={{ color: i === 1 ? "rgba(255,255,255,0.6)" : "var(--y-ink-3)" }}>{r.role}</div>
                 </div>
                 <GoogleG size={20} />
               </div>
@@ -92,10 +93,10 @@ export function TestimonialsSection() {
                     <Star key={s} size={15} fill="#f59e0b" stroke="none" />
                   ))}
                 </span>
-                <span className="text-xs" style={{ color: "var(--y-ink-4)" }}>{r.date}</span>
+                <span className="text-xs" style={{ color: i === 1 ? "rgba(255,255,255,0.5)" : "var(--y-ink-3)" }}>{r.date}</span>
               </div>
 
-              <p className="mt-3 text-sm leading-relaxed" style={{ color: "var(--y-ink-2)" }}>
+              <p className="mt-4 text-[15px] leading-relaxed" style={{ color: i === 1 ? "rgba(255,255,255,0.85)" : "var(--y-ink)" }}>
                 {r.text}
               </p>
             </motion.div>
