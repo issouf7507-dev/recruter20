@@ -105,7 +105,7 @@ export default function PaiementSucces() {
           <div className="w-20 h-20 rounded-full bg-yellow-100 flex items-center justify-center">
             <Clock className="w-12 h-12 text-yellow-500" />
           </div>
-          <h1 className="text-2xl font-bold text-gray-900">
+          <h1 className="text-3xl font-medium tracking-[-0.04em] text-[var(--y-ink)]">
             Traitement en cours
           </h1>
           <p className="text-gray-600">
@@ -116,7 +116,7 @@ export default function PaiementSucces() {
             <p className="text-xs text-gray-400">Réf : {reference}</p>
           )}
           <Link href="/recruteur/dashboard" className="w-full">
-            <button className="w-full px-6 py-3 bg-[#a590ff] text-white rounded-lg font-semibold hover:bg-[#9580ef] transition-colors">
+            <button className="w-full px-6 py-3 bg-[var(--y-lime)] text-[var(--y-lime-ink)] rounded-full font-mono text-[12px] uppercase tracking-[0.08em] font-medium hover:brightness-95 transition-[filter]">
               Accéder à mon espace
             </button>
           </Link>
@@ -133,7 +133,7 @@ export default function PaiementSucces() {
           <div className="w-20 h-20 rounded-full bg-red-100 flex items-center justify-center">
             <XCircle className="w-12 h-12 text-red-500" />
           </div>
-          <h1 className="text-2xl font-bold text-gray-900">Paiement échoué</h1>
+          <h1 className="text-3xl font-medium tracking-[-0.04em] text-[var(--y-ink)]">Paiement échoué</h1>
           <p className="text-gray-600">
             Votre paiement n&apos;a pas pu être traité. Veuillez réessayer.
           </p>
@@ -141,7 +141,7 @@ export default function PaiementSucces() {
             <p className="text-xs text-gray-400">Réf : {reference}</p>
           )}
           <Link href="/tarifs">
-            <button className="px-6 py-3 bg-[#a590ff] text-white rounded-lg font-semibold hover:bg-[#9580ef] transition-colors">
+            <button className="px-6 py-3 bg-[var(--y-lime)] text-[var(--y-lime-ink)] rounded-full font-mono text-[12px] uppercase tracking-[0.08em] font-medium hover:brightness-95 transition-[filter]">
               Réessayer
             </button>
           </Link>
@@ -157,7 +157,7 @@ export default function PaiementSucces() {
         <div className="w-20 h-20 rounded-full bg-green-100 flex items-center justify-center">
           <CheckCircle className="w-12 h-12 text-green-500" />
         </div>
-        <h1 className="text-2xl font-bold text-gray-900">Paiement réussi !</h1>
+        <h1 className="text-3xl font-medium tracking-[-0.04em] text-[var(--y-ink)]">Paiement réussi !</h1>
         {amount && (
           <p className="text-3xl font-bold text-[#a590ff]">
             {amount.toLocaleString("fr-FR")} XOF
@@ -171,7 +171,7 @@ export default function PaiementSucces() {
           <p className="text-xs text-gray-400">Réf : {reference}</p>
         )}
         <Link href="/recruteur/dashboard" className="w-full">
-          <button className="w-full px-6 py-3 bg-[#a590ff] text-white rounded-lg font-semibold hover:bg-[#9580ef] transition-colors">
+          <button className="w-full px-6 py-3 bg-[var(--y-lime)] text-[var(--y-lime-ink)] rounded-full font-mono text-[12px] uppercase tracking-[0.08em] font-medium hover:brightness-95 transition-[filter]">
             Accéder à mon espace
           </button>
         </Link>

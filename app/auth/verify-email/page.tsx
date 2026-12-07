@@ -3,7 +3,8 @@
 import { useState, useEffect, useRef, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { IconMailCheck, IconLoader, IconRefresh, IconArrowLeft } from "@tabler/icons-react";
+import { IconMailCheck, IconLoader, IconRefresh } from "@tabler/icons-react";
+import AuthShell, { AuthHeading, AuthSubmit, AuthTopLink } from "@/components/auth/AuthShell";
 
 function VerifyEmailContent() {
   const router = useRouter();
@@ -115,198 +116,75 @@ function VerifyEmailContent() {
     ? email.replace(/(.{2})(.*)(?=@)/, (_, a, b) => a + "*".repeat(b.length))
     : "";
 
+  const complete = code.join("").length === 6;
+  const userType = type === "recruteur" ? "recruteur" : "candidat";
+
   return (
-    <div
-      style={{
-        minHeight: "100vh",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        background: "linear-gradient(135deg, #0f0f0f 0%, #1a0a2e 100%)",
-        fontFamily: '"Inter Tight", system-ui, sans-serif',
-        padding: "20px",
-      }}
-    >
-      <div
-        style={{
-          background: "#1a1a1a",
-          border: "1px solid #2a2a2a",
-          borderRadius: "20px",
-          padding: "48px 40px",
-          maxWidth: "420px",
-          width: "100%",
-          boxShadow: "0 25px 50px -12px rgba(0,0,0,0.6)",
+    <AuthShell userType={userType} topRight={<AuthTopLink href={loginUrl} label="Se connecter" />}>
+      <div className="w-14 h-14 rounded-full flex items-center justify-center mb-6" style={{ background: "var(--y-lime)", color: "var(--y-lime-ink)" }}>
+        <IconMailCheck size={26} />
+      </div>
+      <AuthHeading
+        eyebrow="Dernière étape"
+        title="Vérifiez votre email"
+        text={
+          <>
+            Saisissez le code à 6 chiffres envoyé à <b style={{ color: "var(--y-ink)" }}>{maskedEmail}</b>.
+          </>
+        }
+      />
+
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          handleVerify();
         }}
       >
-        {/* Icon */}
-        <div style={{ textAlign: "center", marginBottom: "28px" }}>
-          <div
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "center",
-              width: "72px",
-              height: "72px",
-              borderRadius: "50%",
-              background: "linear-gradient(135deg, #2d1f4e 0%, #1e1b4b 100%)",
-              border: "2px solid #8b5cf6",
-              marginBottom: "20px",
-            }}
-          >
-            <IconMailCheck size={36} color="#a78bfa" />
-          </div>
-          <h1
-            style={{
-              color: "#e5e7eb",
-              fontSize: "22px",
-              fontWeight: 700,
-              margin: "0 0 8px",
-            }}
-          >
-            Vérifiez votre email
-          </h1>
-          <p style={{ color: "#9ca3af", fontSize: "14px", margin: 0, lineHeight: 1.6 }}>
-            Un code à 6 chiffres a été envoyé à
-            <br />
-            <span style={{ color: "#a78bfa", fontWeight: 600 }}>{maskedEmail}</span>
-          </p>
-        </div>
-
-        {/* Code inputs */}
-        <div
-          style={{
-            display: "flex",
-            gap: "10px",
-            justifyContent: "center",
-            marginBottom: "28px",
-          }}
-          onPaste={handlePaste}
-        >
+        <div className="grid grid-cols-6 gap-2" onPaste={handlePaste}>
           {code.map((digit, i) => (
             <input
               key={i}
               ref={(el) => { inputRefs.current[i] = el; }}
               type="text"
               inputMode="numeric"
+              autoComplete={i === 0 ? "one-time-code" : "off"}
+              aria-label={`Chiffre ${i + 1}`}
               maxLength={1}
               value={digit}
               onChange={(e) => handleInput(i, e.target.value)}
               onKeyDown={(e) => handleKeyDown(i, e)}
+              className="h-14 md:h-16 w-full rounded-2xl text-center text-2xl font-medium tabular-nums outline-none transition-shadow focus:shadow-[inset_0_0_0_2px_var(--y-ink)]"
               style={{
-                width: "48px",
-                height: "56px",
-                textAlign: "center",
-                fontSize: "22px",
-                fontWeight: 700,
-                fontFamily: "monospace",
-                background: digit ? "linear-gradient(135deg, #2d1f4e, #1e1b4b)" : "#252525",
-                border: `2px solid ${digit ? "#8b5cf6" : "#3a3a3a"}`,
-                borderRadius: "10px",
-                color: "#e5e7eb",
-                outline: "none",
-                transition: "border-color 0.2s, background 0.2s",
-                cursor: "text",
+                background: digit ? "var(--y-bg-pure)" : "var(--y-bg-soft)",
+                color: "var(--y-ink)",
+                boxShadow: digit ? "inset 0 0 0 1.5px var(--y-line-2)" : undefined,
               }}
-              onFocus={(e) =>
-                (e.target.style.borderColor = "#8b5cf6")
-              }
-              onBlur={(e) =>
-                (e.target.style.borderColor = digit ? "#8b5cf6" : "#3a3a3a")
-              }
             />
           ))}
         </div>
 
-        {/* Verify button */}
+        <div className="mt-6">
+          <AuthSubmit loading={isVerifying} disabled={!complete} label="Vérifier mon email" loadingLabel="Vérification…" />
+        </div>
+      </form>
+
+      <div className="mt-6 rounded-2xl p-4 flex items-center justify-between gap-3" style={{ background: "var(--y-bg-soft)" }}>
+        <span className="text-[14px]" style={{ color: "var(--y-ink-2)" }}>Pas reçu le code ?</span>
         <button
-          onClick={handleVerify}
-          disabled={isVerifying || code.join("").length !== 6}
-          style={{
-            width: "100%",
-            padding: "14px",
-            background:
-              code.join("").length === 6
-                ? "linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%)"
-                : "#2a2a2a",
-            color: code.join("").length === 6 ? "white" : "#6b7280",
-            border: "none",
-            borderRadius: "10px",
-            fontSize: "15px",
-            fontWeight: 600,
-            cursor: code.join("").length === 6 ? "pointer" : "default",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: "8px",
-            transition: "opacity 0.2s",
-            marginBottom: "16px",
-          }}
+          type="button"
+          onClick={sendCode}
+          disabled={isSending || countdown > 0}
+          className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full text-[11.5px] font-mono uppercase tracking-[0.08em] disabled:opacity-60"
+          style={{ background: countdown > 0 ? "transparent" : "var(--y-bg-ink)", color: countdown > 0 ? "var(--y-ink-3)" : "#fff" }}
         >
-          {isVerifying && <IconLoader size={18} style={{ animation: "spin 1s linear infinite" }} />}
-          {isVerifying ? "Vérification..." : "Vérifier mon email"}
+          {isSending ? <IconLoader size={13} className="animate-spin" /> : <IconRefresh size={13} />}
+          {countdown > 0 ? `Renvoyer dans ${countdown} s` : "Renvoyer"}
         </button>
-
-        {/* Resend */}
-        <div style={{ textAlign: "center", marginBottom: "20px" }}>
-          <p style={{ color: "#6b7280", fontSize: "13px", margin: "0 0 8px" }}>
-            Vous n&apos;avez pas reçu le code ?
-          </p>
-          <button
-            onClick={sendCode}
-            disabled={isSending || countdown > 0}
-            style={{
-              background: "none",
-              border: "none",
-              color: countdown > 0 ? "#6b7280" : "#a78bfa",
-              fontSize: "13px",
-              fontWeight: 600,
-              cursor: countdown > 0 ? "default" : "pointer",
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "6px",
-              padding: 0,
-            }}
-          >
-            {isSending ? (
-              <IconLoader size={14} style={{ animation: "spin 1s linear infinite" }} />
-            ) : (
-              <IconRefresh size={14} />
-            )}
-            {countdown > 0
-              ? `Renvoyer dans ${countdown}s`
-              : "Renvoyer le code"}
-          </button>
-        </div>
-
-        {/* Back to login */}
-        <div style={{ textAlign: "center" }}>
-          <button
-            onClick={() => router.push(loginUrl)}
-            style={{
-              background: "none",
-              border: "none",
-              color: "#6b7280",
-              fontSize: "13px",
-              cursor: "pointer",
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "6px",
-              padding: 0,
-            }}
-          >
-            <IconArrowLeft size={14} />
-            Retour à la connexion
-          </button>
-        </div>
       </div>
-
-      <style>{`
-        @keyframes spin {
-          from { transform: rotate(0deg); }
-          to { transform: rotate(360deg); }
-        }
-      `}</style>
-    </div>
+      <p className="mt-4 text-[13px]" style={{ color: "var(--y-ink-3)" }}>
+        Pensez à regarder dans vos spams. Le code arrive en général en moins d&apos;une minute.
+      </p>
+    </AuthShell>
   );
 }
 

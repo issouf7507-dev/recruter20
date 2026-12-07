@@ -181,7 +181,7 @@ export function ObjectifsSection({ candidatId }: ObjectifsSectionProps) {
     <div className="space-y-6 pb-6">
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="text-2xl font-bold">Objectifs de Carrière</h3>
+          <h3 className="text-2xl font-medium tracking-[-0.035em] text-[var(--y-ink)]">Objectifs de carrière</h3>
           <p className="text-muted-foreground">
             Définissez et suivez vos objectifs professionnels
           </p>

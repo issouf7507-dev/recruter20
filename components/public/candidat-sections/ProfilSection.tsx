@@ -68,6 +68,44 @@ const COMPETENCES_PREDEFINIES = [
   "GraphQL",
 ];
 
+// Suggestions de compétences selon le domaine d'activité du profil
+const SUGGESTIONS_PAR_DOMAINE: { domaines: string[]; competences: string[] }[] = [
+  {
+    domaines: ["informatique", "developpement-logiciel", "developpement-web", "developpement-mobile", "cybersecurite", "intelligence-artificielle", "data-science", "big-data", "cloud-computing", "devops", "reseau-telecom"],
+    competences: COMPETENCES_PREDEFINIES,
+  },
+  {
+    domaines: ["finance", "banque", "assurance", "audit", "gestion-patrimoine", "comptabilite", "controle-gestion"],
+    competences: ["Comptabilité générale", "SYSCOHADA", "Fiscalité", "Sage", "Excel", "Contrôle de gestion", "Audit", "Trésorerie", "Reporting financier", "Paie", "Analyse financière", "Power BI"],
+  },
+  {
+    domaines: ["marketing", "marketing-digital", "communication", "publicite", "relations-publiques", "journalisme", "edition", "evenementiel"],
+    competences: ["Marketing digital", "Réseaux sociaux", "SEO", "Rédaction", "Canva", "Google Ads", "Stratégie de contenu", "Relations presse", "Événementiel", "CRM"],
+  },
+  {
+    domaines: ["rh", "recrutement", "formation", "administration"],
+    competences: ["Recrutement", "Gestion de la paie", "Droit du travail", "Formation", "GPEC", "Intégration", "SIRH", "Relations sociales", "Excel"],
+  },
+  {
+    domaines: ["vente", "commerce", "e-commerce", "distribution"],
+    competences: ["Prospection", "Négociation", "Relation client", "CRM", "Gestion de portefeuille", "Merchandising", "Service client", "Excel"],
+  },
+  {
+    domaines: ["logistique", "transport", "supply-chain", "production", "industrie"],
+    competences: ["Gestion des stocks", "Supply chain", "Transport", "Douane", "ERP", "Planification", "Achats", "Excel"],
+  },
+  {
+    domaines: ["juridique", "droit", "notariat"],
+    competences: ["Droit des affaires", "Rédaction de contrats", "OHADA", "Contentieux", "Conformité", "Veille juridique"],
+  },
+];
+const COMPETENCES_TRANSVERSALES = ["Excel", "Word", "PowerPoint", "Communication", "Travail en équipe", "Gestion de projet", "Anglais", "Organisation", "Leadership", "Résolution de problèmes"];
+
+function suggestionsPour(domaine?: string) {
+  const famille = SUGGESTIONS_PAR_DOMAINE.find((f) => domaine && f.domaines.includes(domaine));
+  return famille ? Array.from(new Set([...famille.competences, ...COMPETENCES_TRANSVERSALES.slice(0, 4)])) : COMPETENCES_TRANSVERSALES;
+}
+
 const SITUATIONS_FAMILIALES = [
   "Célibataire",
   "Marié(e)",
@@ -76,7 +114,7 @@ const SITUATIONS_FAMILIALES = [
 ];
 
 // Statuts de disponibilité pour le matching
-const STATUTS_DISPONIBILITE: { value: string; label: string; icon: Icon; color: string }[] = [
+export const STATUTS_DISPONIBILITE: { value: string; label: string; icon: Icon; color: string }[] = [
   { value: "disponible", label: "Disponible immédiatement", icon: IconCircleCheck, color: "text-green-500" },
   { value: "recherche-active", label: "En recherche active", icon: IconSearch, color: "text-blue-500" },
   { value: "a-lecoute", label: "À l'écoute d'opportunités", icon: IconEar, color: "text-purple-500" },
@@ -87,7 +125,7 @@ const STATUTS_DISPONIBILITE: { value: string; label: string; icon: Icon; color: 
   { value: "etudiant", label: "Étudiant / En formation", icon: IconSchool, color: "text-teal-500" },
 ];
 
-const DONNEES_PREDEFINIES = [
+export const DONNEES_PREDEFINIES = [
   {
     value: "informatique",
     label: "Informatique",
@@ -1119,7 +1157,7 @@ export function ProfilSection({ candidat }: ProfilSectionProps) {
               variant="outline"
               size="sm"
               onClick={() => document.getElementById("image-upload")?.click()}
-              className="bg-[#a590ff] text-white hover:bg-[#a590ff]/90"
+              className="bg-[var(--y-bg-ink)] text-white hover:bg-[var(--y-bg-ink)]/90"
             >
               <Upload className="h-4 w-4 mr-2" />
               Changer la photo
@@ -1446,7 +1484,7 @@ export function ProfilSection({ candidat }: ProfilSectionProps) {
           <div className="space-y-2">
             <Label>Compétences suggérées</Label>
             <div className="flex flex-wrap gap-2">
-              {COMPETENCES_PREDEFINIES.filter(
+              {suggestionsPour(formData.domaine).filter(
                 (c) => !competences.includes(c)
               ).map((comp) => (
                 <Badge
@@ -1480,7 +1518,7 @@ export function ProfilSection({ candidat }: ProfilSectionProps) {
                 onClick={() => {
                   handleAddCompetence(nouvelleCompetence);
                 }}
-                className="bg-[#a590ff] text-white hover:bg-[#a590ff]/90"
+                className="bg-[var(--y-bg-ink)] text-white hover:bg-[var(--y-bg-ink)]/90"
               >
                 Ajouter
               </Button>
@@ -1500,7 +1538,7 @@ export function ProfilSection({ candidat }: ProfilSectionProps) {
               type="button"
               variant="outline"
               onClick={() => setShowCompetenceInput(true)}
-              className="bg-[#a590ff] text-white hover:bg-[#a590ff]/90"
+              className="bg-[var(--y-bg-ink)] text-white hover:bg-[var(--y-bg-ink)]/90"
             >
               + Ajouter une compétence personnalisée
             </Button>
@@ -1549,7 +1587,7 @@ export function ProfilSection({ candidat }: ProfilSectionProps) {
         <Button
           onClick={handleSave}
           disabled={saving}
-          className="min-w-[140px] bg-[#a590ff] text-white hover:bg-[#a590ff]/90"
+          className="min-w-[140px] bg-[var(--y-bg-ink)] text-white hover:bg-[var(--y-bg-ink)]/90"
         >
           {saving ? (
             "Enregistrement..."

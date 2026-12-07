@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { Button } from "@/components/ui/button";
-import { IconArchive, IconDownload, IconPlus } from "@tabler/icons-react";
+import { IconArchive, IconDownload, IconLayoutKanban, IconPlus } from "@tabler/icons-react";
+import { RecPageIntro, RecEmpty, recBtn, recBtnStyle } from "@/components/recruteur/ui";
 import {
   useKanbanColumns, useMoveCard, useReorderKanbanColumns,
   useCreateKanbanColumn, useUpdateKanbanColumn, useDeleteKanbanColumn,
@@ -278,64 +278,74 @@ export function KanbanBoard({ recruteurId, userId }: Props) {
 
   return (
     <>
-      {/* Toolbar */}
-      <div className="flex items-center justify-between mb-4">
-        <h1 className="text-2xl font-bold tracking-tight">Tableau Kanban</h1>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={() => setIsImportOpen(true)}>
-            <IconDownload className="h-4 w-4 mr-1.5" /> Importer des candidatures
-          </Button>
-          <Button variant="outline" size="sm" onClick={() => setIsArchivedOpen(true)}>
-            <IconArchive className="h-4 w-4 mr-1.5" /> Cartes archivées
-          </Button>
-          <KanbanFilters recruteurId={recruteurId} filters={filters} onChange={setFilters} />
-          <Button size="sm" onClick={() => setIsCreateColOpen(true)} disabled={!recruteurId}>
-            <IconPlus className="h-4 w-4 mr-1" /> Ajouter une colonne
-          </Button>
-        </div>
+      {/* En-tête */}
+      <RecPageIntro
+        eyebrow={`Kanban · ${columnsData.reduce((n, c) => n + (c.cards?.length ?? 0), 0)} cartes`}
+        title="Votre pipeline,"
+        muted="étape par étape."
+      >
+        <button onClick={() => setIsImportOpen(true)} disabled={!kanbanColumns.length} className={recBtn("outline")} style={recBtnStyle("outline")}>
+          <IconDownload size={15} /> Importer des candidatures
+        </button>
+        <button onClick={() => setIsArchivedOpen(true)} className={recBtn("outline")} style={recBtnStyle("outline")}>
+          <IconArchive size={15} /> Archives
+        </button>
+        <KanbanFilters recruteurId={recruteurId} filters={filters} onChange={setFilters} />
+        <button onClick={() => setIsCreateColOpen(true)} disabled={!recruteurId} className={recBtn("lime")} style={recBtnStyle("lime")}>
+          <IconPlus size={15} /> Colonne
+        </button>
+      </RecPageIntro>
+
+      <div className="mt-7">
+        {isLoading ? (
+          <div className="flex gap-3 overflow-hidden">
+            {[0, 1, 2, 3].map((i) => <div key={i} className="yl-skel shrink-0 w-[300px] h-72" style={{ borderRadius: 24 }} />)}
+          </div>
+        ) : error ? (
+          <RecEmpty icon={<IconLayoutKanban size={22} />} title="Chargement impossible" text="Le Kanban n'a pas pu être chargé. Réessayez dans un instant." />
+        ) : kanbanColumns.length === 0 ? (
+          <RecEmpty
+            icon={<IconLayoutKanban size={22} />}
+            title="Votre pipeline est vide"
+            text="Créez une colonne par étape de recrutement (par exemple : À examiner, Entretien, Retenu), puis importez vos candidatures."
+          >
+            <button onClick={() => setIsCreateColOpen(true)} className={recBtn("lime")} style={recBtnStyle("lime")}>
+              <IconPlus size={15} /> Créer une colonne
+            </button>
+          </RecEmpty>
+        ) : (
+          <div className="flex gap-3 overflow-x-auto pb-6 items-start -mx-4 px-4 lg:-mx-8 lg:px-8">
+            {filteredColumns.map((col, index) => (
+              <KanbanColumnComp
+                key={col.id}
+                column={col}
+                index={index}
+                draggedCard={draggedCard}
+                draggedColumn={draggedColumn}
+                onCardDragStart={handleCardDragStart}
+                onCardDragEnd={handleCardDragEnd}
+                onCardDrop={handleCardDrop}
+                onCardClick={handleCardClick}
+                onCardDelete={handleDeleteCard}
+                onCardArchive={handleArchiveCard}
+                onColumnDragStart={handleColumnDragStart}
+                onColumnDragEnd={handleColumnDragEnd}
+                onColumnDrop={handleColumnDrop}
+                onEditColumn={handleEditColumn}
+                onDeleteColumn={handleDeleteColumn}
+                onAddCard={handleAddCard}
+              />
+            ))}
+            <button
+              onClick={() => setIsCreateColOpen(true)}
+              className="shrink-0 w-[280px] h-24 rounded-[24px] inline-flex items-center justify-center gap-2 text-[13px] transition-colors hover:bg-[var(--y-bg-soft)]"
+              style={{ color: "var(--y-ink-3)", border: "1.5px dashed var(--y-line-2)" }}
+            >
+              <IconPlus size={15} /> Ajouter une colonne
+            </button>
+          </div>
+        )}
       </div>
-
-      {/* Loading / error */}
-      {isLoading && <p className="text-center py-8 text-muted-foreground">Chargement…</p>}
-      {error && <p className="text-center py-8 text-red-500">Erreur lors du chargement du Kanban</p>}
-
-      {/* Board */}
-      {!isLoading && !error && (
-        <>
-          {kanbanColumns.length === 0 ? (
-            <div className="text-center py-16 text-muted-foreground">
-              <p className="mb-3">Aucune colonne. Créez-en une pour commencer votre pipeline.</p>
-              <Button onClick={() => setIsCreateColOpen(true)}>
-                <IconPlus className="h-4 w-4 mr-1" /> Créer une colonne
-              </Button>
-            </div>
-          ) : (
-            <div className="flex gap-4 overflow-x-auto pb-6 items-start">
-              {filteredColumns.map((col, index) => (
-                <KanbanColumnComp
-                  key={col.id}
-                  column={col}
-                  index={index}
-                  draggedCard={draggedCard}
-                  draggedColumn={draggedColumn}
-                  onCardDragStart={handleCardDragStart}
-                  onCardDragEnd={handleCardDragEnd}
-                  onCardDrop={handleCardDrop}
-                  onCardClick={handleCardClick}
-                  onCardDelete={handleDeleteCard}
-                  onCardArchive={handleArchiveCard}
-                  onColumnDragStart={handleColumnDragStart}
-                  onColumnDragEnd={handleColumnDragEnd}
-                  onColumnDrop={handleColumnDrop}
-                  onEditColumn={handleEditColumn}
-                  onDeleteColumn={handleDeleteColumn}
-                  onAddCard={handleAddCard}
-                />
-              ))}
-            </div>
-          )}
-        </>
-      )}
 
       {/* Dialogs */}
       <CreateColumnDialog

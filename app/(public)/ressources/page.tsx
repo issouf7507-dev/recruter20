@@ -1,319 +1,360 @@
 import Link from "next/link";
-import {
-  FileText,
-  MessagesSquare,
-  PenLine,
-  Compass,
-  ArrowRight,
-  BookOpen,
-  Clock,
-  Sparkles,
-  Bell,
-  Briefcase,
-} from "lucide-react";
+import { ArrowUpRight, Download, FileText, Bell, MessageCircle } from "lucide-react";
+import { PageHero, PillLink, SkyCTA, SectionHeading, Eyebrow } from "@/components/public/ui";
 
 import { GuideNav } from "./_components/GuideNav";
 
 export const metadata = {
   title: "Ressources & conseils — Ylsix",
   description:
-    "Guides concrets pour votre CV, vos entretiens, votre lettre de motivation et votre carrière.",
+    "Conseils concrets et exemples pour votre CV, vos entretiens, votre lettre de motivation et votre carrière. Modèles à télécharger.",
 };
 
-const SECTIONS = [
+/* ───────────────────────────── Guides ───────────────────────────── */
+
+type Guide = {
+  id: string;
+  kicker: string;
+  title: string;
+  intro: string;
+  example: { label: string; before: string; after: string; note: string };
+  retenir: string;
+  tips: string[];
+};
+
+const GUIDES: Guide[] = [
   {
     id: "cv",
-    icon: FileText,
     kicker: "Le CV",
-    title: "Rédiger un CV percutant",
-    accent: "#a590ff",
-    accentSoft: "var(--y-primary-50)",
+    title: "Un CV qu'on a envie de lire jusqu'au bout",
     intro:
-      "Un recruteur passe en moyenne moins de 30 secondes sur un CV. L'objectif : lui donner envie d'aller plus loin dès le premier coup d'œil.",
-    retenir:
-      "Un CV n'est pas une biographie : c'est un argumentaire de vente adapté à une offre précise.",
+      "Le recruteur parcourt votre CV en quelques secondes avant de décider s'il le lit vraiment. Ce qui fait la différence : des résultats, pas une liste de tâches.",
+    example: {
+      label: "Une ligne d'expérience",
+      before: "Responsable commercial — gestion de la clientèle et suivi des ventes.",
+      after:
+        "Responsable commercial, zone Abidjan Nord — portefeuille de 45 clients B2B, chiffre d'affaires passé de 120 à 180 M FCFA en deux ans.",
+      note: "Le périmètre, un chiffre de départ, un chiffre d'arrivée : le recruteur voit tout de suite ce que vous valez.",
+    },
+    retenir: "Un CV n'est pas une biographie : c'est une réponse à une offre précise.",
     tips: [
-      "Placez vos expériences les plus récentes et pertinentes en haut.",
-      "Quantifiez vos résultats : « +40 % de ventes », « 12 recrutements gérés ».",
-      "Adaptez le CV à chaque offre en reprenant les mots-clés de l'annonce.",
-      "Une seule page pour moins de 10 ans d'expérience, deux au maximum.",
-      "Relisez-vous : une faute d'orthographe suffit à écarter une candidature.",
+      "Mettez en titre l'intitulé de l'offre et votre expérience : « Comptable confirmée — 6 ans en cabinet ».",
+      "Pour chaque poste, une ou deux réalisations chiffrées valent mieux que dix tâches.",
+      "Une page jusqu'à 10 ans d'expérience, deux au maximum au-delà.",
+      "Un numéro joignable sur WhatsApp et une adresse email sérieuse (prenom.nom@…).",
+      "Envoyez-le en PDF, nommé « CV-Prenom-Nom.pdf » : il s'ouvre partout, sur téléphone comme sur ordinateur.",
     ],
   },
   {
     id: "entretien",
-    icon: MessagesSquare,
     kicker: "L'entretien",
-    title: "Réussir vos entretiens",
-    accent: "#d97706",
-    accentSoft: "rgba(217,119,6,0.10)",
+    title: "Répondre avec des faits, pas des adjectifs",
     intro:
-      "L'entretien se prépare autant qu'il se vit. Anticiper les questions clés vous permet de répondre avec assurance et sincérité.",
-    retenir:
-      "Chaque réponse doit s'appuyer sur un exemple vécu : les faits convainquent, pas les adjectifs.",
+      "La plupart des questions d'entretien demandent en réalité un exemple. Préparez-en trois ou quatre à l'avance, et racontez-les avec la méthode STAR : Situation, Tâche, Action, Résultat.",
+    example: {
+      label: "« Parlez-moi d'une situation difficile »",
+      before: "Je suis quelqu'un de très organisé et je travaille bien sous pression.",
+      after:
+        "En mars, deux collègues sont partis en pleine clôture annuelle. J'ai repris leurs dossiers, réorganisé le planning et instauré un point de dix minutes chaque matin. La clôture a été rendue avec deux jours d'avance.",
+      note: "Situation, tâche, action, résultat : en quatre phrases, vous prouvez ce que les adjectifs se contentent d'affirmer.",
+    },
+    retenir: "Les faits convainquent. Les adjectifs, jamais.",
     tips: [
-      "Renseignez-vous sur l'entreprise, ses valeurs et son actualité récente.",
-      "Préparez la question « Parlez-moi de vous » en 90 secondes maximum.",
-      "Utilisez la méthode STAR (Situation, Tâche, Action, Résultat) pour vos exemples.",
-      "Ayez 2 à 3 questions à poser au recruteur : cela montre votre intérêt.",
-      "Terminez en résumant pourquoi vous êtes le bon profil pour le poste.",
+      "Préparez « Parlez-moi de vous » en 90 secondes : votre parcours, une réussite, pourquoi ce poste.",
+      "Renseignez-vous sur l'entreprise : son activité, ses clients, son actualité récente.",
+      "En visio, testez votre connexion et votre micro la veille ; en présentiel, arrivez dix minutes en avance.",
+      "Gardez deux questions à poser à la fin : sur l'équipe, ou sur les objectifs des six premiers mois.",
     ],
   },
   {
     id: "lettre",
-    icon: PenLine,
     kicker: "La lettre",
-    title: "La lettre de motivation",
-    accent: "#2563eb",
-    accentSoft: "rgba(37,99,235,0.10)",
+    title: "Une lettre qui ne pourrait aller qu'à cette entreprise",
     intro:
-      "Une bonne lettre ne répète pas le CV : elle raconte pourquoi vous et pourquoi cette entreprise. Structurée, elle se lit en une minute.",
-    retenir:
-      "Si votre lettre peut être envoyée telle quelle à une autre entreprise, elle est à réécrire.",
+      "Une bonne lettre ne répète pas le CV : elle explique pourquoi vous, et pourquoi eux. C'est la première phrase qui décide si la suite sera lue.",
+    example: {
+      label: "La première phrase",
+      before: "Suite à votre annonce, j'ai l'honneur de vous soumettre ma candidature au poste de chargé de clientèle.",
+      after:
+        "Vous venez d'ouvrir une agence à Bouaké : j'y ai suivi pendant trois ans le portefeuille PME d'une banque, et je connais déjà une bonne partie des entreprises que vous visez.",
+      note: "Elle parle de l'entreprise avant de parler de vous, et elle ne pourrait pas être envoyée ailleurs.",
+    },
+    retenir: "Si votre lettre peut partir telle quelle chez un concurrent, elle est à réécrire.",
     tips: [
-      "Vous (l'entreprise), Moi (votre valeur), Nous (le projet commun) : la structure gagnante.",
-      "Personnalisez l'accroche : montrez que vous connaissez l'entreprise.",
-      "Reliez chaque compétence à un besoin concret exprimé dans l'offre.",
-      "Restez sous 250 mots : concision rime avec impact.",
-      "Terminez par un appel clair à un entretien.",
+      "Suivez la structure Vous / Moi / Nous : l'entreprise, ce que vous apportez, ce que vous ferez ensemble.",
+      "Reliez chaque compétence citée à un besoin écrit dans l'offre.",
+      "Restez sous 250 mots : une lettre se lit en une minute.",
+      "Terminez en proposant clairement un entretien, avec vos disponibilités.",
     ],
   },
   {
     id: "carriere",
-    icon: Compass,
     kicker: "La carrière",
-    title: "Conseils carrière",
-    accent: "#16a34a",
-    accentSoft: "rgba(22,163,74,0.10)",
+    title: "Négocier, évoluer, choisir",
     intro:
-      "Orientation, négociation salariale ou reconversion : les grandes décisions se préparent. Voici nos repères pour avancer sereinement.",
-    retenir:
-      "Une carrière se pilote : sans objectif à 3 ans, ce sont les opportunités qui décident à votre place.",
+      "Salaire, promotion, reconversion : les décisions importantes se préparent. La plus fréquente — et la plus redoutée — reste la question du salaire.",
+    example: {
+      label: "« Quelles sont vos prétentions salariales ? »",
+      before: "Ce que vous proposerez me conviendra.",
+      after:
+        "Pour ce poste et mes six ans d'expérience, je vise entre 600 000 et 700 000 FCFA brut par mois. Comment se situe votre grille ?",
+      note: "Une fourchette réaliste, justifiée, puis une question : vous ouvrez la discussion au lieu de la subir.",
+    },
+    retenir: "Sans objectif, ce sont les opportunités qui décident à votre place.",
     tips: [
-      "Fixez-vous un objectif à 3 ans et identifiez les compétences à acquérir.",
-      "Négociez votre salaire en vous appuyant sur les grilles du marché.",
-      "Entretenez votre réseau : la majorité des postes ne sont jamais publiés.",
-      "Formez-vous en continu : une compétence rare fait la différence.",
-      "Créez une alerte emploi pour ne manquer aucune opportunité pertinente.",
+      "Fixez-vous un objectif à trois ans et listez les compétences qui vous en séparent.",
+      "Avant de négocier, regardez les salaires affichés sur des offres comparables.",
+      "Entretenez votre réseau : anciens collègues, LinkedIn, associations professionnelles. Beaucoup de postes ne sont jamais publiés.",
+      "Créez des alertes emploi : les bonnes offres partent vite.",
     ],
   },
 ];
 
-const TOTAL_TIPS = SECTIONS.reduce((n, s) => n + s.tips.length, 0);
+/* ───────────────────────── Documents à télécharger ───────────────────────── */
 
-const META = [
-  { icon: BookOpen, label: `${SECTIONS.length} guides` },
-  { icon: Sparkles, label: `${TOTAL_TIPS} conseils concrets` },
-  { icon: Clock, label: "~12 min de lecture" },
+const DOWNLOADS = [
+  {
+    href: "/documents/template-lettre-motivation.docx",
+    type: "DOCX",
+    size: "9 Ko",
+    audience: "Candidats",
+    title: "Modèle de lettre de motivation",
+    desc: "La structure complète à remplir, avec les consignes paragraphe par paragraphe. S'ouvre dans Word ou Google Docs.",
+    lines: ["Objet : Candidature au poste de…", "Madame, Monsieur,", "", "", "Je vous prie d'agréer…"],
+  },
+  {
+    href: "/documents/checklist-recrutement.pdf",
+    type: "PDF",
+    size: "3 Ko",
+    audience: "Recruteurs",
+    title: "Checklist de recrutement",
+    desc: "25 points à cocher, du besoin à l'intégration du nouveau collaborateur. À imprimer pour chaque recrutement.",
+    lines: ["1. Avant de publier l'offre", "☐ Définir le besoin", "☐ Valider le budget", "2. Tri des candidatures", "☐ Critères objectifs"],
+  },
+  {
+    href: "/documents/guide-creation-offres-efficaces.pdf",
+    type: "PDF",
+    size: "4 Ko",
+    audience: "Recruteurs",
+    title: "Guide pour rédiger une offre",
+    desc: "Titre, missions, salaire, erreurs à éviter : les bonnes pratiques pour recevoir plus de candidatures qualifiées.",
+    lines: ["1. Un titre clair", "2. L'entreprise en 3 phrases", "3. Les missions", "5. La rémunération", "7. Erreurs à éviter"],
+  },
 ];
 
-const BRIDGES = [
-  {
-    icon: FileText,
-    title: "Générez votre CV",
-    desc: "Créez votre profil Ylsix et exportez un CV structuré en PDF, prêt à envoyer.",
-    cta: "Créer mon profil",
-    href: "/auth/candidat/register",
-  },
-  {
-    icon: Bell,
-    title: "Créez une alerte emploi",
-    desc: "Recevez par email les nouvelles offres qui correspondent à vos critères.",
-    cta: "Configurer une alerte",
-    href: "/offres",
-  },
-  {
-    icon: Briefcase,
-    title: "Un doute sur votre projet ?",
-    desc: "Nos conseillers répondent à vos questions sur votre orientation ou votre recherche.",
-    cta: "Parler à un expert",
-    href: "/contact",
-  },
+const ACTIONS = [
+  { icon: FileText, title: "Pas encore de CV ?", desc: "Créez-le en ligne et téléchargez-le en PDF.", cta: "cv.ylsix.com", href: "https://cv.ylsix.com/", external: true },
+  { icon: Bell, title: "Recevez les offres", desc: "Créez votre compte et activez vos alertes emploi.", cta: "Créer mon compte", href: "/auth/candidat/register" },
+  { icon: MessageCircle, title: "Une question ?", desc: "Notre équipe à Abidjan vous répond sous 24 h.", cta: "Nous écrire", href: "/contact" },
 ];
+
+/* ───────────────────────────────── Page ───────────────────────────────── */
 
 export default function RessourcesPage() {
   return (
-    <div className="pb-24" style={{ background: "var(--y-bg)" }}>
+    <div style={{ background: "var(--y-bg)" }}>
       {/* ── Héros ── */}
-      <div className="relative overflow-hidden pt-32 pb-14 px-6 md:px-12 lg:px-20">
-        <div
-          className="yl-orb"
-          style={{ width: 460, height: 460, top: -180, right: -120, background: "rgba(165,144,255,0.28)" }}
-        />
-        <div className="relative z-10 max-w-3xl mx-auto text-center">
-          <p className="text-sm font-semibold" style={{ color: "var(--y-primary-700)" }}>
-            Ressources candidats
-          </p>
-          <h1
-            className="mt-3 text-4xl md:text-5xl lg:text-6xl font-semibold tracking-[-0.035em]"
-            style={{ color: "var(--y-ink)" }}
-          >
-            On vous donne les clés pour décrocher le poste
-          </h1>
-          <p className="mt-5 text-base md:text-lg" style={{ color: "var(--y-ink-2)" }}>
-            Des guides concrets et des stratégies éprouvées pour chaque étape de votre
-            recherche.
-          </p>
-
-          <div className="mt-7 flex flex-wrap justify-center items-center gap-x-6 gap-y-3">
-            {META.map((m) => (
-              <span
-                key={m.label}
-                className="inline-flex items-center gap-2 text-sm"
-                style={{ color: "var(--y-ink-3)" }}
-              >
-                <m.icon size={15} style={{ color: "var(--y-primary-700)" }} />
-                {m.label}
-              </span>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* ── Sommaire sticky + guides ── */}
-      <div className="max-w-6xl mx-auto px-6 md:px-12 grid grid-cols-1 lg:grid-cols-[220px_1fr] gap-8 lg:gap-12 items-start">
-        <GuideNav
-          items={SECTIONS.map((s) => ({ id: s.id, title: s.title, accent: s.accent }))}
-        />
-
-        <div className="flex flex-col gap-6 min-w-0">
-          {SECTIONS.map((s) => (
-            <section
-              key={s.id}
-              id={s.id}
-              className="scroll-mt-28 rounded-3xl p-7 md:p-10"
-              style={{ background: "var(--y-bg-pure)", boxShadow: "var(--y-shadow-sm)" }}
+      <PageHero
+        eyebrow="Ressources"
+        title="Des conseils concrets,"
+        muted="avec des exemples d'ici."
+        description="CV, entretien, lettre de motivation, salaire : pour chaque étape, ce qu'il faut éviter, ce qui marche, et pourquoi."
+      >
+        <div className="flex flex-wrap justify-center gap-2">
+          {GUIDES.map((g, i) => (
+            <a
+              key={g.id}
+              href={`#${g.id}`}
+              className="inline-flex items-center gap-2 h-9 pl-3 pr-4 rounded-full text-[13px] transition-colors hover:bg-[rgba(20,10,60,0.5)]"
+              style={{ background: "rgba(20,10,60,0.32)", color: "#fff", backdropFilter: "blur(8px)" }}
             >
-              <div className="flex items-start gap-4">
-                <div
-                  className="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0"
-                  style={{ background: s.accentSoft, color: s.accent }}
-                >
-                  <s.icon size={22} />
+              <span className="font-mono text-[11px]" style={{ color: "var(--y-lime)" }}>0{i + 1}</span>
+              {g.kicker}
+            </a>
+          ))}
+          <a
+            href="#modeles"
+            className="inline-flex items-center gap-2 h-9 px-4 rounded-full text-[13px] font-medium"
+            style={{ background: "var(--y-lime)", color: "var(--y-lime-ink)" }}
+          >
+            <Download size={13} /> Modèles à télécharger
+          </a>
+        </div>
+      </PageHero>
+
+      {/* ── Guides ── */}
+      <div className="mt-16 md:mt-24 max-w-7xl mx-auto px-5 md:px-12 lg:px-20 grid grid-cols-1 lg:grid-cols-[220px_1fr] gap-8 lg:gap-16 items-start">
+        <GuideNav items={GUIDES.map((g, i) => ({ id: g.id, title: g.kicker, n: `0${i + 1}` }))} />
+
+        <div className="flex flex-col min-w-0">
+          {GUIDES.map((g, i) => (
+            <section
+              key={g.id}
+              id={g.id}
+              className="scroll-mt-28 py-12 md:py-16 first:pt-0"
+              style={{ borderTop: i ? "1px solid var(--y-line)" : "none" }}
+            >
+              <Eyebrow>Guide 0{i + 1} · {g.kicker}</Eyebrow>
+              <h2 className="mt-4 text-[1.9rem] leading-[1.08] md:text-[2.6rem] font-medium tracking-[-0.045em] max-w-2xl" style={{ color: "var(--y-ink)" }}>
+                {g.title}
+              </h2>
+              <p className="mt-5 text-base md:text-[17px] leading-relaxed max-w-2xl" style={{ color: "var(--y-ink-2)" }}>
+                {g.intro}
+              </p>
+
+              {/* Exemple avant / après */}
+              <figure className="mt-8 rounded-[28px] p-2" style={{ background: "var(--y-bg-soft)" }}>
+                <figcaption className="px-4 pt-3 pb-3 text-[11px] font-mono uppercase tracking-[0.12em]" style={{ color: "var(--y-ink-3)" }}>
+                  Exemple · {g.example.label}
+                </figcaption>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                  <div className="rounded-[22px] p-5 md:p-6" style={{ background: "rgba(255,255,255,0.55)" }}>
+                    <span className="text-[11px] font-mono uppercase tracking-[0.1em]" style={{ color: "var(--y-ink-4)" }}>À éviter</span>
+                    <p className="mt-3 text-[15px] leading-relaxed line-through decoration-1" style={{ color: "var(--y-ink-3)", textDecorationColor: "rgba(20,18,32,0.25)" }}>
+                      {g.example.before}
+                    </p>
+                  </div>
+                  <div className="rounded-[22px] p-5 md:p-6" style={{ background: "var(--y-bg-pure)", boxShadow: "var(--y-shadow-md)" }}>
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-[0.1em] px-2 py-0.5 rounded-full" style={{ background: "var(--y-lime)", color: "var(--y-lime-ink)" }}>
+                      Mieux
+                    </span>
+                    <p className="mt-3 text-[15px] leading-relaxed" style={{ color: "var(--y-ink)" }}>
+                      {g.example.after}
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <p
-                    className="text-xs font-semibold uppercase tracking-widest"
-                    style={{ color: s.accent }}
-                  >
-                    {s.kicker}
+                <p className="px-4 pt-4 pb-3 text-sm leading-relaxed" style={{ color: "var(--y-ink-2)" }}>
+                  <span className="font-medium" style={{ color: "var(--y-ink)" }}>Pourquoi ça marche — </span>
+                  {g.example.note}
+                </p>
+              </figure>
+
+              {/* Conseils + à retenir */}
+              <div className="mt-10 grid grid-cols-1 xl:grid-cols-[1fr_260px] gap-8 xl:gap-12 items-start">
+                <ol className="flex flex-col">
+                  {g.tips.map((tip, t) => (
+                    <li key={tip} className="flex items-start gap-4 py-3.5" style={{ borderTop: t ? "1px solid var(--y-line)" : "none" }}>
+                      <span className="text-[11px] font-mono shrink-0 mt-1 tabular-nums" style={{ color: "var(--y-primary-700)" }}>
+                        {String(t + 1).padStart(2, "0")}
+                      </span>
+                      <span className="text-[15px] leading-relaxed" style={{ color: "var(--y-ink-2)" }}>{tip}</span>
+                    </li>
+                  ))}
+                </ol>
+                <aside className="rounded-3xl p-6" style={{ background: "var(--y-bg-ink)" }}>
+                  <span className="text-[11px] font-mono uppercase tracking-[0.12em]" style={{ color: "var(--y-lime)" }}>À retenir</span>
+                  <p className="mt-3 text-xl leading-snug font-medium tracking-[-0.03em]" style={{ color: "#fff" }}>
+                    {g.retenir}
                   </p>
-                  <h2
-                    className="mt-1 text-2xl md:text-3xl font-semibold tracking-[-0.02em]"
-                    style={{ color: "var(--y-ink)" }}
-                  >
-                    {s.title}
-                  </h2>
-                </div>
+                </aside>
               </div>
-
-              <p className="mt-5 text-base leading-relaxed" style={{ color: "var(--y-ink-2)" }}>
-                {s.intro}
-              </p>
-
-              {/* À retenir */}
-              <p
-                className="mt-5 pl-4 py-1 text-[15px] font-medium leading-relaxed"
-                style={{ borderLeft: `3px solid ${s.accent}`, color: "var(--y-ink)" }}
-              >
-                {s.retenir}
-              </p>
-
-              {/* Conseils numérotés */}
-              <ol className="mt-7 flex flex-col">
-                {s.tips.map((tip, i) => (
-                  <li
-                    key={tip}
-                    className="flex items-start gap-4 py-4"
-                    style={{ borderTop: i === 0 ? "none" : "1px solid var(--y-line)" }}
-                  >
-                    <span
-                      className="text-xs font-mono font-semibold shrink-0 mt-0.5 tabular-nums"
-                      style={{ color: s.accent }}
-                    >
-                      {String(i + 1).padStart(2, "0")}
-                    </span>
-                    <span className="text-[15px] leading-relaxed" style={{ color: "var(--y-ink-2)" }}>
-                      {tip}
-                    </span>
-                  </li>
-                ))}
-              </ol>
             </section>
           ))}
         </div>
       </div>
 
-      {/* ── Passerelles produit ── */}
-      <div className="max-w-6xl mx-auto px-6 md:px-12 mt-20">
-        <h2
-          className="text-2xl md:text-3xl font-semibold tracking-[-0.025em] text-center"
-          style={{ color: "var(--y-ink)" }}
-        >
-          Mettez ces conseils en pratique
-        </h2>
-
-        <div className="mt-8 grid grid-cols-1 md:grid-cols-3 gap-5">
-          {BRIDGES.map((b) => (
-            <Link
-              key={b.title}
-              href={b.href}
-              className="group flex flex-col h-full rounded-2xl p-6 transition-transform duration-200 hover:-translate-y-1"
-              style={{ background: "var(--y-bg-pure)", boxShadow: "var(--y-shadow-sm)" }}
-            >
-              <div
-                className="w-12 h-12 rounded-xl flex items-center justify-center mb-5"
-                style={{ background: "var(--y-primary-50)", color: "var(--y-primary-700)" }}
-              >
-                <b.icon size={22} />
-              </div>
-              <h3 className="text-lg font-semibold tracking-tight" style={{ color: "var(--y-ink)" }}>
-                {b.title}
-              </h3>
-              <p className="mt-2 text-sm leading-relaxed flex-1" style={{ color: "var(--y-ink-3)" }}>
-                {b.desc}
-              </p>
-              <span
-                className="mt-5 inline-flex items-center gap-1 text-sm font-medium transition-all group-hover:gap-2"
-                style={{ color: "var(--y-primary-700)" }}
-              >
-                {b.cta} <ArrowRight size={14} />
-              </span>
-            </Link>
-          ))}
-        </div>
-      </div>
-
-      {/* ── CTA bas de page ── */}
-      <div className="max-w-6xl mx-auto px-6 md:px-12 mt-12">
-        <div
-          className="relative overflow-hidden rounded-3xl p-8 md:p-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6"
-          style={{ background: "linear-gradient(135deg, #7c5cbf 0%, #4a3781 100%)" }}
-        >
-          <div
-            className="yl-stripes absolute opacity-30"
-            style={{ width: 140, height: 140, bottom: -40, right: 24, borderRadius: 24 }}
+      {/* ── Modèles à télécharger ── */}
+      <section id="modeles" className="scroll-mt-28 mt-16 md:mt-24 px-5 md:px-12 lg:px-20">
+        <div className="max-w-7xl mx-auto rounded-[32px] px-6 py-12 md:px-12 md:py-16" style={{ background: "var(--y-bg-soft)" }}>
+          <SectionHeading
+            eyebrow="À télécharger"
+            title="Des modèles prêts à servir,"
+            muted="gratuits"
+            description="Pour les candidats comme pour les recruteurs. Sans inscription."
+            className="mb-10 md:mb-12"
           />
-          <div className="relative z-10">
-            <h2
-              className="text-2xl md:text-3xl font-semibold tracking-[-0.02em]"
-              style={{ color: "#fff" }}
-            >
-              Prêt à passer à l&apos;action ?
-            </h2>
-            <p className="mt-2 text-base" style={{ color: "rgba(255,255,255,0.75)" }}>
-              Mettez ces conseils en pratique : explorez les offres du moment.
-            </p>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {DOWNLOADS.map((d) => (
+              <a
+                key={d.href}
+                href={d.href}
+                download
+                className="group flex flex-col rounded-3xl p-2 transition-transform duration-200 hover:-translate-y-1"
+                style={{ background: "var(--y-bg-pure)", boxShadow: "inset 0 0 0 1px var(--y-line)" }}
+              >
+                {/* Aperçu du document */}
+                <div className="relative h-44 rounded-[20px] overflow-hidden flex items-end justify-center" style={{ background: "linear-gradient(160deg, #efe9ff 0%, #f3efff 100%)" }}>
+                  <div
+                    className="w-[62%] h-[85%] rounded-t-xl px-4 pt-4 transition-transform duration-300 group-hover:-translate-y-1.5"
+                    style={{ background: "#fff", boxShadow: "0 -6px 24px -10px rgba(40,20,120,0.35)" }}
+                  >
+                    <div className="text-[9px] font-bold tracking-wide" style={{ color: "var(--y-primary-700)" }}>YLSIX</div>
+                    <div className="mt-1 text-[9.5px] font-semibold leading-tight" style={{ color: "var(--y-ink)" }}>{d.title}</div>
+                    <div className="mt-1.5 h-px" style={{ background: "var(--y-primary)" }} />
+                    <div className="mt-2 flex flex-col gap-1">
+                      {d.lines.map((l, k) =>
+                        l ? (
+                          <div key={k} className="text-[7.5px] truncate" style={{ color: "var(--y-ink-3)" }}>{l}</div>
+                        ) : (
+                          <div key={k} className="h-1.5 rounded-full w-11/12" style={{ background: "var(--y-bg-soft)" }} />
+                        ),
+                      )}
+                    </div>
+                  </div>
+                  <span className="absolute top-3 left-3 text-[10px] font-mono uppercase tracking-[0.1em] px-2 py-0.5 rounded-full" style={{ background: "var(--y-bg-ink)", color: "#fff" }}>
+                    {d.type} · {d.size}
+                  </span>
+                  <span className="absolute top-3 right-3 text-[10px] font-mono uppercase tracking-[0.1em] px-2 py-0.5 rounded-full" style={{ background: "#fff", color: "var(--y-primary-700)" }}>
+                    {d.audience}
+                  </span>
+                </div>
+                <div className="flex flex-col flex-1 p-4 pt-5">
+                  <h3 className="text-lg font-medium tracking-[-0.025em]" style={{ color: "var(--y-ink)" }}>{d.title}</h3>
+                  <p className="mt-1.5 text-sm leading-relaxed flex-1" style={{ color: "var(--y-ink-3)" }}>{d.desc}</p>
+                  <span className="mt-5 inline-flex items-center gap-2 text-[12px] font-mono uppercase tracking-[0.08em] font-medium" style={{ color: "var(--y-ink)" }}>
+                    Télécharger
+                    <span className="w-7 h-7 rounded-full flex items-center justify-center transition-colors group-hover:bg-[var(--y-lime)] group-hover:text-[var(--y-lime-ink)]" style={{ background: "var(--y-ink)", color: "#fff" }}>
+                      <Download size={13} />
+                    </span>
+                  </span>
+                </div>
+              </a>
+            ))}
           </div>
-          <Link
-            href="/offres"
-            className="relative z-10 h-12 px-6 rounded-full text-sm font-medium flex items-center gap-2 shrink-0 transition-transform hover:-translate-y-0.5"
-            style={{ background: "#fff", color: "var(--y-primary-700)", boxShadow: "var(--y-shadow-lg)" }}
-          >
-            Voir les offres <ArrowRight size={16} />
-          </Link>
         </div>
-      </div>
+      </section>
+
+      {/* ── Passer à l'action ── */}
+      <section className="mt-16 md:mt-24 px-5 md:px-12 lg:px-20">
+        <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-4">
+          {ACTIONS.map((a) => {
+            const inner = (
+              <>
+                <span className="w-11 h-11 rounded-full flex items-center justify-center shrink-0" style={{ background: "var(--y-primary-50)", color: "var(--y-primary-700)" }}>
+                  <a.icon size={18} />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="text-[15px] font-medium tracking-[-0.02em]" style={{ color: "var(--y-ink)" }}>{a.title}</div>
+                  <div className="text-[13px] mt-0.5" style={{ color: "var(--y-ink-3)" }}>{a.desc}</div>
+                  <div className="text-[11px] font-mono uppercase tracking-[0.08em] mt-2" style={{ color: "var(--y-primary-700)" }}>{a.cta}</div>
+                </div>
+                <span className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-transform group-hover:rotate-45" style={{ background: "var(--y-ink)", color: "#fff" }}>
+                  <ArrowUpRight size={14} />
+                </span>
+              </>
+            );
+            const cls = "group flex items-center gap-4 h-full rounded-3xl p-5 transition-transform hover:-translate-y-0.5";
+            const style = { background: "var(--y-bg-pure)", boxShadow: "inset 0 0 0 1px var(--y-line)" };
+            return a.external ? (
+              <a key={a.title} href={a.href} target="_blank" rel="noopener noreferrer" className={cls} style={style}>{inner}</a>
+            ) : (
+              <Link key={a.title} href={a.href} className={cls} style={style}>{inner}</Link>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* ── CTA ── */}
+      <SkyCTA
+        className="mt-20 md:mt-28"
+        eyebrow="Passez à l'action"
+        title="Votre prochain poste"
+        muted="est peut-être déjà en ligne"
+        description="Mettez ces conseils en pratique : parcourez les offres du moment et postulez en un clic."
+      >
+        <PillLink href="/offres" variant="lime">Voir les offres</PillLink>
+        <PillLink href="/auth/candidat/register" variant="glass">Créer mon compte</PillLink>
+      </SkyCTA>
     </div>
   );
 }

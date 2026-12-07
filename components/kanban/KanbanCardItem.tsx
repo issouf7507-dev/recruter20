@@ -1,8 +1,6 @@
 "use client";
 
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { RecAvatar, RecStatus } from "@/components/recruteur/ui";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -20,34 +18,20 @@ import {
   IconMessageCircle,
   IconPaperclip,
   IconTrash,
-  IconUser,
 } from "@tabler/icons-react";
 import type { KanbanCard } from "@/lib/hooks/use-kanban";
 
-const PRIORITY_COLORS: Record<string, string> = {
-  urgent: "bg-red-100 text-red-800 border-red-200 dark:bg-red-900/30 dark:text-red-300",
-  high: "bg-pink-100 text-pink-800 border-pink-200 dark:bg-pink-900/30 dark:text-pink-300",
-  medium: "bg-orange-100 text-orange-800 border-orange-200 dark:bg-orange-900/30 dark:text-orange-300",
-  low: "bg-purple-100 text-purple-800 border-purple-200 dark:bg-purple-900/30 dark:text-purple-300",
+const PRIORITY_STYLES: Record<string, { bg: string; fg: string }> = {
+  urgent: { bg: "rgba(229,72,77,0.14)", fg: "#e5484d" },
+  high: { bg: "rgba(240,138,60,0.16)", fg: "#d9731f" },
+  medium: { bg: "var(--y-primary-50)", fg: "var(--y-primary-700)" },
+  low: { bg: "var(--y-bg-soft)", fg: "var(--y-ink-3)" },
 };
 
 const PRIORITY_LABELS: Record<string, string> = {
   urgent: "Urgent", high: "Haute", medium: "Moyenne", low: "Basse",
 };
 
-const STATUS_COLORS: Record<string, string> = {
-  EN_ATTENTE: "bg-yellow-100 text-yellow-800",
-  EN_REVISION: "bg-blue-100 text-blue-800",
-  ACCEPTE: "bg-green-100 text-green-800",
-  REFUSE: "bg-red-100 text-red-800",
-};
-
-const STATUS_LABELS: Record<string, string> = {
-  EN_ATTENTE: "En attente",
-  EN_REVISION: "En révision",
-  ACCEPTE: "Accepté",
-  REFUSE: "Refusé",
-};
 
 function formatDate(date: Date | string) {
   try {
@@ -93,19 +77,13 @@ export function KanbanCardItem({ card, onDragStart, onDragEnd, onClick, onDelete
       "Candidat"
     : null;
 
-  const initials = candidatName
-    ? candidatName
-        .split(" ")
-        .map((n) => n[0])
-        .join("")
-        .toUpperCase()
-        .slice(0, 2)
-    : null;
-
   const checklistDone = card.checklist?.filter((c) => c.isDone).length ?? 0;
   const checklistTotal = card.checklist?.length ?? 0;
 
   const upcomingEntretien = app?.entretiens?.find((e) => e.statut === "PLANIFIE");
+
+  const chip = "h-6 px-2 rounded-full text-[11.5px] font-medium inline-flex items-center";
+  const meta = "inline-flex items-center gap-1 text-[12px]";
 
   return (
     <div
@@ -113,136 +91,98 @@ export function KanbanCardItem({ card, onDragStart, onDragEnd, onClick, onDelete
       onDragStart={onDragStart}
       onDragEnd={onDragEnd}
       onClick={onClick}
-      className="bg-card rounded-lg border border-border/60 p-3 space-y-2 cursor-pointer hover:shadow-sm hover:border-primary/30 transition-all select-none group"
+      className="rounded-[18px] p-3.5 flex flex-col gap-2.5 cursor-pointer select-none group transition-shadow hover:shadow-[var(--y-shadow-md)]"
+      style={{ background: "var(--y-bg-pure)", boxShadow: "inset 0 0 0 1px var(--y-line)" }}
     >
-      {/* Application-linked card */}
       {isLinked ? (
         <>
-          <div className="flex items-center gap-2">
-            <Avatar className="h-8 w-8 shrink-0">
-              <AvatarImage src={app.candidat?.user?.image || ""} />
-              <AvatarFallback className="text-xs bg-primary/10 text-primary font-semibold">
-                {initials}
-              </AvatarFallback>
-            </Avatar>
+          <div className="flex items-center gap-2.5">
+            <RecAvatar name={candidatName ?? "?"} image={app.candidat?.user?.image} size={34} />
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold leading-tight truncate">{candidatName}</p>
-              <p className="text-xs text-muted-foreground truncate">
-                {app.jobOffer?.title}
-              </p>
+              <p className="text-[14px] font-medium leading-tight truncate" style={{ color: "var(--y-ink)" }}>{candidatName}</p>
+              <p className="text-[12px] truncate mt-0.5" style={{ color: "var(--y-ink-3)" }}>{app.jobOffer?.title}</p>
             </div>
           </div>
-
           <div className="flex flex-wrap gap-1">
-            <Badge
-              variant="secondary"
-              className={`text-xs px-1.5 py-0 border-0 ${STATUS_COLORS[app.status] || ""}`}
-            >
-              {STATUS_LABELS[app.status] || app.status}
-            </Badge>
+            <RecStatus status={app.status} />
             {card.labels?.slice(0, 2).map((lp) => (
-              <Badge
-                key={lp.id}
-                className="text-xs px-1.5 py-0 text-white border-0"
-                style={{ backgroundColor: lp.label?.color || "#3b82f6" }}
-              >
+              <span key={lp.id} className={chip} style={{ background: lp.label?.color || "var(--y-primary)", color: "#fff" }}>
                 {lp.label?.name}
-              </Badge>
+              </span>
             ))}
           </div>
         </>
       ) : (
-        /* Generic card */
         <>
-          <div className="flex flex-wrap gap-1">
-            {card.priority && (
-              <Badge
-                variant="outline"
-                className={`text-xs px-1.5 py-0 ${PRIORITY_COLORS[card.priority] || ""}`}
-              >
-                {PRIORITY_LABELS[card.priority] || card.priority}
-              </Badge>
-            )}
-            {card.labels?.slice(0, 3).map((lp) => (
-              <Badge
-                key={lp.id}
-                className="text-xs px-1.5 py-0 text-white border-0"
-                style={{ backgroundColor: lp.label?.color || "#3b82f6" }}
-              >
-                {lp.label?.name}
-              </Badge>
-            ))}
-          </div>
-          <p className="text-sm font-medium leading-snug line-clamp-2">{card.title}</p>
+          {(card.priority || (card.labels?.length ?? 0) > 0) && (
+            <div className="flex flex-wrap gap-1">
+              {card.priority && PRIORITY_STYLES[card.priority] && (
+                <span className={chip} style={{ background: PRIORITY_STYLES[card.priority].bg, color: PRIORITY_STYLES[card.priority].fg }}>
+                  {PRIORITY_LABELS[card.priority] || card.priority}
+                </span>
+              )}
+              {card.labels?.slice(0, 3).map((lp) => (
+                <span key={lp.id} className={chip} style={{ background: lp.label?.color || "var(--y-primary)", color: "#fff" }}>
+                  {lp.label?.name}
+                </span>
+              ))}
+            </div>
+          )}
+          <p className="text-[14px] font-medium leading-snug line-clamp-2" style={{ color: "var(--y-ink)" }}>{card.title}</p>
           {card.description && (
-            <p className="text-xs text-muted-foreground line-clamp-2">{card.description}</p>
+            <p className="text-[12.5px] line-clamp-2" style={{ color: "var(--y-ink-3)" }}>{card.description}</p>
           )}
         </>
       )}
 
-      {/* Footer metadata */}
-      <div className="flex items-center justify-between pt-1 border-t border-border/40">
-        <div className="flex items-center gap-2 text-muted-foreground">
-          {/* Members */}
+      {/* Pied de carte */}
+      <div className="flex items-center justify-between gap-2 pt-2.5" style={{ borderTop: "1px solid var(--y-line)" }}>
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1" style={{ color: "var(--y-ink-3)" }}>
           {card.members && card.members.length > 0 && (
             <div className="flex -space-x-1.5">
               {card.members.slice(0, 3).map((m) => (
-                <Avatar key={m.id} className="h-5 w-5 border-2 border-background">
-                  <AvatarImage src={m.user?.image || ""} />
-                  <AvatarFallback className="text-[9px] bg-muted">
-                    {m.user?.name?.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2)}
-                  </AvatarFallback>
-                </Avatar>
+                <span key={m.id} className="rounded-full" style={{ boxShadow: "0 0 0 2px var(--y-bg-pure)" }}>
+                  <RecAvatar name={m.user?.name ?? "?"} image={m.user?.image} size={20} neutral />
+                </span>
               ))}
             </div>
           )}
-          {/* Due date */}
           {card.dueDates && card.dueDates.length > 0 && (
-            <span className="flex items-center gap-0.5 text-xs">
-              <IconCalendar className="h-3 w-3" />
-              {formatDate(card.dueDates[0].dueAt)}
+            <span className={meta} style={new Date(card.dueDates[0].dueAt) < new Date() ? { color: "#e5484d" } : undefined}>
+              <IconCalendar size={12} /> {formatDate(card.dueDates[0].dueAt)}
             </span>
           )}
-          {/* Upcoming entretien */}
           {upcomingEntretien && (
-            <span className="flex items-center gap-0.5 text-xs text-blue-600 dark:text-blue-400">
-              <IconCalendarEvent className="h-3 w-3" />
-              {formatEntretienDate(upcomingEntretien.dateHeure)}
+            <span className={`${meta} font-medium`} style={{ color: "var(--y-primary-700)" }}>
+              <IconCalendarEvent size={12} /> {formatEntretienDate(upcomingEntretien.dateHeure)}
             </span>
           )}
-          {/* Notes */}
           {card.notes && card.notes.length > 0 && (
-            <span className="flex items-center gap-0.5 text-xs">
-              <IconMessageCircle className="h-3 w-3" />
-              {card.notes.length}
-            </span>
+            <span className={meta}><IconMessageCircle size={12} /> {card.notes.length}</span>
           )}
-          {/* Checklist */}
           {checklistTotal > 0 && (
-            <span className="flex items-center gap-0.5 text-xs">
-              <IconCircleCheck className="h-3 w-3" />
-              {checklistDone}/{checklistTotal}
+            <span className={meta} style={checklistDone === checklistTotal ? { color: "var(--y-ink)" } : undefined}>
+              <IconCircleCheck size={12} /> {checklistDone}/{checklistTotal}
             </span>
           )}
-          {/* Attachments */}
           {card.attachments && card.attachments.length > 0 && (
-            <span className="flex items-center gap-0.5 text-xs">
-              <IconPaperclip className="h-3 w-3" />
-              {card.attachments.length}
-            </span>
+            <span className={meta}><IconPaperclip size={12} /> {card.attachments.length}</span>
+          )}
+          {!card.members?.length && !card.dueDates?.length && !upcomingEntretien && !card.notes?.length && !checklistTotal && !card.attachments?.length && (
+            <span className="text-[12px]">Ouvrir pour ajouter des notes</span>
           )}
         </div>
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
+            <button
+              className="w-7 h-7 rounded-full inline-flex items-center justify-center opacity-60 group-hover:opacity-100 transition-opacity hover:bg-[var(--y-bg-soft)]"
+              style={{ color: "var(--y-ink-2)" }}
               onClick={(e) => e.stopPropagation()}
+              aria-label="Options de la carte"
             >
-              <IconDots className="h-3.5 w-3.5" />
-            </Button>
+              <IconDots size={15} />
+            </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuItem onClick={(e) => { e.stopPropagation(); onClick(); }}>
@@ -255,10 +195,7 @@ export function KanbanCardItem({ card, onDragStart, onDragEnd, onClick, onDelete
               Archiver
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem
-              variant="destructive"
-              onClick={(e) => { e.stopPropagation(); onDelete(); }}
-            >
+            <DropdownMenuItem variant="destructive" onClick={(e) => { e.stopPropagation(); onDelete(); }}>
               <IconTrash className="h-4 w-4 mr-2" />
               Supprimer
             </DropdownMenuItem>

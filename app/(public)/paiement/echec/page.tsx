@@ -14,7 +14,7 @@ export default function PaiementEchec() {
         <div className="w-20 h-20 rounded-full bg-red-100 flex items-center justify-center">
           <XCircle className="w-12 h-12 text-red-500" />
         </div>
-        <h1 className="text-2xl font-bold text-gray-900">Paiement échoué</h1>
+        <h1 className="text-3xl font-medium tracking-[-0.04em] text-[var(--y-ink)]">Paiement échoué</h1>
         <p className="text-gray-600">
           Votre paiement n&apos;a pas pu être traité. Aucun montant n&apos;a
           été débité. Veuillez réessayer ou choisir un autre moyen de paiement.
@@ -24,12 +24,12 @@ export default function PaiementEchec() {
         )}
         <div className="flex flex-col gap-3 w-full">
           <Link href="/tarifs" className="w-full">
-            <button className="w-full px-6 py-3 bg-[#a590ff] text-white rounded-lg font-semibold hover:bg-[#9580ef] transition-colors">
+            <button className="w-full px-6 py-3 bg-[var(--y-lime)] text-[var(--y-lime-ink)] rounded-full font-mono text-[12px] uppercase tracking-[0.08em] font-medium hover:brightness-95 transition-[filter]">
               Réessayer
             </button>
           </Link>
           <Link href="/recruteur/dashboard" className="w-full">
-            <button className="w-full px-6 py-3 border border-gray-300 text-gray-700 rounded-lg font-semibold hover:bg-gray-50 transition-colors">
+            <button className="w-full px-6 py-3 border border-[var(--y-line-2)] text-[var(--y-ink)] rounded-full font-mono text-[12px] uppercase tracking-[0.08em] font-medium hover:bg-[var(--y-bg-soft)] transition-colors">
               Retour au tableau de bord
             </button>
           </Link>

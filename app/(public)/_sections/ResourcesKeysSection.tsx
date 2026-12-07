@@ -2,76 +2,66 @@
 
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { FileText, MessagesSquare, PenLine, Compass, ArrowRight } from "lucide-react";
+import { FileText, MessagesSquare, PenLine, Compass, ArrowUpRight } from "lucide-react";
+import { SectionHeading, reveal, BENTO_TONES, type BentoTone } from "@/components/public/ui";
 
-const KEYS = [
-  { icon: FileText, title: "Rédiger un CV percutant", desc: "Modèles, exemples et conseils pour un CV qui capte l'attention des recruteurs.", href: "/ressources#cv" },
-  { icon: MessagesSquare, title: "Réussir vos entretiens", desc: "Les questions les plus fréquentes par métier et comment y répondre avec assurance.", href: "/ressources#entretien" },
-  { icon: PenLine, title: "La lettre de motivation", desc: "Structurez une lettre claire et convaincante en quelques minutes.", href: "/ressources#lettre" },
-  { icon: Compass, title: "Conseils carrière", desc: "Orientation, négociation salariale, reconversion : nos guides pour avancer.", href: "/ressources#carriere" },
+const KEYS: { icon: typeof FileText; title: string; desc: string; href: string; tone: BentoTone; span: string }[] = [
+  { icon: FileText, title: "Rédiger un CV percutant", desc: "Modèles, exemples et conseils pour un CV qui capte l'attention des recruteurs.", href: "/ressources#cv", tone: "ink", span: "lg:col-span-2" },
+  { icon: MessagesSquare, title: "Réussir vos entretiens", desc: "Les questions les plus fréquentes par métier et comment y répondre avec assurance.", href: "/ressources#entretien", tone: "soft", span: "" },
+  { icon: PenLine, title: "La lettre de motivation", desc: "Structurez une lettre claire et convaincante en quelques minutes.", href: "/ressources#lettre", tone: "lime", span: "" },
+  { icon: Compass, title: "Conseils carrière", desc: "Orientation, négociation salariale, reconversion : nos guides pour avancer.", href: "/ressources#carriere", tone: "violet", span: "lg:col-span-2" },
 ];
 
 export function ResourcesKeysSection() {
   return (
-    <section className="mt-24 md:mt-32 px-6 md:px-12 lg:px-20">
+    <section className="mt-24 md:mt-32 px-5 md:px-12 lg:px-20">
       <div className="max-w-7xl mx-auto">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, ease: "easeOut" }}
-          viewport={{ once: true }}
-          className="max-w-2xl mb-12"
-        >
-          <p className="text-sm font-semibold" style={{ color: "var(--y-primary-700)" }}>
-            Ressources candidats
-          </p>
-          <h2
-            className="mt-3 text-3xl md:text-4xl lg:text-5xl font-semibold tracking-[-0.03em]"
-            style={{ color: "var(--y-ink)" }}
-          >
-            On vous donne les clés pour décrocher le poste
-          </h2>
-          <p className="mt-4 text-base" style={{ color: "var(--y-ink-2)" }}>
-            Des guides concrets, des modèles prêts à l'emploi et des stratégies éprouvées
-            pour chaque étape de votre recherche.
-          </p>
-        </motion.div>
+        <SectionHeading
+          eyebrow="Ressources candidats"
+          title="On vous donne les clés"
+          muted="pour décrocher le poste"
+          description="Des guides concrets, des modèles prêts à l'emploi et des stratégies éprouvées pour chaque étape de votre recherche."
+          className="mb-12"
+        />
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          {KEYS.map((k, i) => (
-            <motion.div
-              key={k.title}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.4, delay: (i % 4) * 0.08 }}
-              viewport={{ once: true }}
-            >
-              <Link
-                href={k.href}
-                className="group flex flex-col h-full rounded-2xl p-6 transition-all duration-200 hover:-translate-y-1"
-                style={{ background: "var(--y-bg-pure)", boxShadow: "var(--y-shadow-sm)" }}
-              >
-                <div
-                  className="w-12 h-12 rounded-xl flex items-center justify-center mb-5"
-                  style={{ background: "var(--y-primary-50)", color: "var(--y-primary-700)" }}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {KEYS.map((k, i) => {
+            const t = BENTO_TONES[k.tone];
+            const onDark = k.tone === "ink" || k.tone === "violet";
+            return (
+              <motion.div key={k.title} {...reveal((i % 3) * 0.07)} className={k.span}>
+                <Link
+                  href={k.href}
+                  className="group flex flex-col h-full min-h-[240px] rounded-3xl p-7 transition-transform duration-200 hover:-translate-y-1"
+                  style={{ background: t.bg }}
                 >
-                  <k.icon size={22} />
-                </div>
-                <h3 className="text-lg font-semibold tracking-tight" style={{ color: "var(--y-ink)" }}>
-                  {k.title}
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed flex-1" style={{ color: "var(--y-ink-3)" }}>
-                  {k.desc}
-                </p>
-                <span
-                  className="mt-5 inline-flex items-center gap-1 text-sm font-medium transition-transform group-hover:gap-2"
-                  style={{ color: "var(--y-primary-700)" }}
-                >
-                  En savoir plus <ArrowRight size={14} />
-                </span>
-              </Link>
-            </motion.div>
-          ))}
+                  <div className="flex items-start justify-between">
+                    <span
+                      className="w-12 h-12 rounded-full flex items-center justify-center"
+                      style={{
+                        background: onDark ? "rgba(255,255,255,0.14)" : k.tone === "lime" ? "rgba(19,17,28,0.08)" : "var(--y-bg-pure)",
+                        color: onDark ? "#fff" : "var(--y-ink)",
+                      }}
+                    >
+                      <k.icon size={20} />
+                    </span>
+                    <span
+                      className="w-9 h-9 rounded-full flex items-center justify-center transition-transform group-hover:rotate-45"
+                      style={{ background: onDark ? "var(--y-lime)" : "var(--y-ink)", color: onDark ? "var(--y-lime-ink)" : "#fff" }}
+                    >
+                      <ArrowUpRight size={15} />
+                    </span>
+                  </div>
+                  <h3 className="mt-auto pt-10 text-xl md:text-2xl font-medium tracking-[-0.03em]" style={{ color: t.ink }}>
+                    {k.title}
+                  </h3>
+                  <p className="mt-2 text-sm leading-relaxed max-w-md" style={{ color: t.sub }}>
+                    {k.desc}
+                  </p>
+                </Link>
+              </motion.div>
+            );
+          })}
         </div>
       </div>
     </section>

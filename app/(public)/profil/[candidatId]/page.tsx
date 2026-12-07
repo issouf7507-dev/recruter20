@@ -55,11 +55,11 @@ export default function ProfilPublicPage({ params }: { params: Promise<{ candida
   const statutCfg = candidat.statut ? STATUT_ICONS[candidat.statut] : null;
 
   return (
-    <div className="min-h-screen bg-background">
-      <div className="max-w-3xl mx-auto px-4 py-12 space-y-6">
+    <div className="min-h-screen" style={{ background: "var(--y-bg)" }}>
+      <div className="max-w-3xl mx-auto px-4 pt-28 pb-12 space-y-4">
 
         {/* Header */}
-        <Card>
+        <Card className="rounded-3xl border-0 shadow-none ring-1 ring-[var(--y-line)]">
           <CardContent className="pt-6">
             <div className="flex items-start justify-between gap-4 flex-wrap">
               <div className="flex items-center gap-4">
@@ -68,7 +68,7 @@ export default function ProfilPublicPage({ params }: { params: Promise<{ candida
                   <AvatarFallback className="text-xl">{initials}</AvatarFallback>
                 </Avatar>
                 <div>
-                  <h1 className="text-2xl font-bold">{candidat.prenom} {candidat.nom}</h1>
+                  <h1 className="text-3xl font-medium tracking-[-0.04em]">{candidat.prenom} {candidat.nom}</h1>
                   {candidat.domaine && <p className="text-muted-foreground">{candidat.domaine}</p>}
                   <div className="flex flex-wrap gap-3 mt-2 text-sm text-muted-foreground">
                     {(candidat.ville || candidat.pays) && (
@@ -107,12 +107,12 @@ export default function ProfilPublicPage({ params }: { params: Promise<{ candida
 
         {/* Compétences */}
         {candidat.candidatCompetences?.length > 0 && (
-          <Card>
+          <Card className="rounded-3xl border-0 shadow-none ring-1 ring-[var(--y-line)]">
             <CardHeader><CardTitle className="text-base">Compétences</CardTitle></CardHeader>
             <CardContent>
               <div className="flex flex-wrap gap-2">
                 {candidat.candidatCompetences.map((c: any) => (
-                  <Badge key={c.id} variant="secondary">{c.competence}</Badge>
+                  <Badge key={c.id} variant="secondary" className="rounded-full bg-[var(--y-primary-50)] text-[var(--y-primary-700)]">{c.competence}</Badge>
                 ))}
               </div>
             </CardContent>
@@ -121,7 +121,7 @@ export default function ProfilPublicPage({ params }: { params: Promise<{ candida
 
         {/* Expériences */}
         {candidat.experiences?.length > 0 && (
-          <Card>
+          <Card className="rounded-3xl border-0 shadow-none ring-1 ring-[var(--y-line)]">
             <CardHeader><CardTitle className="text-base flex items-center gap-2"><IconBriefcase className="h-4 w-4" />Expériences</CardTitle></CardHeader>
             <CardContent className="space-y-4">
               {candidat.experiences.map((exp: any) => (
@@ -148,7 +148,7 @@ export default function ProfilPublicPage({ params }: { params: Promise<{ candida
 
         {/* Formations */}
         {candidat.formations?.length > 0 && (
-          <Card>
+          <Card className="rounded-3xl border-0 shadow-none ring-1 ring-[var(--y-line)]">
             <CardHeader><CardTitle className="text-base flex items-center gap-2"><IconSchool className="h-4 w-4" />Formations</CardTitle></CardHeader>
             <CardContent className="space-y-3">
               {candidat.formations.map((f: any) => (

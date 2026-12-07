@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { ArrowRight } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
+import { SectionHeading, PillLink } from "@/components/public/ui";
 
 // Placeholders — à brancher sur un vrai CMS / une collection d'articles
 const UNSPLASH = "?auto=format&fit=crop&w=900&q=70";
@@ -39,33 +40,11 @@ const ARTICLES = [
 
 export function BlogSection() {
   return (
-    <section className="mt-24 md:mt-32 px-6 md:px-12 lg:px-20">
+    <section className="mt-24 md:mt-32 px-5 md:px-12 lg:px-20">
       <div className="max-w-7xl mx-auto">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, ease: "easeOut" }}
-            viewport={{ once: true }}
-          >
-            <p className="text-sm font-semibold" style={{ color: "var(--y-primary-700)" }}>
-              Blog & ressources
-            </p>
-            <h2
-              className="mt-3 text-3xl md:text-4xl lg:text-5xl font-semibold tracking-[-0.03em]"
-              style={{ color: "var(--y-ink)" }}
-            >
-              Conseils, tendances & guides
-            </h2>
-          </motion.div>
-
-          <Link
-            href="/ressources"
-            className="h-11 px-5 rounded-full text-sm font-medium flex items-center gap-2 shrink-0 self-start md:self-auto"
-            style={{ color: "var(--y-primary-700)", boxShadow: "inset 0 0 0 1.5px var(--y-primary)" }}
-          >
-            Tous les articles <ArrowRight size={15} />
-          </Link>
+          <SectionHeading eyebrow="Blog & ressources" title="Conseils, tendances" muted="& guides" />
+          <PillLink href="/ressources" variant="outline" className="self-start md:self-auto">Tous les articles</PillLink>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
@@ -80,11 +59,11 @@ export function BlogSection() {
             >
               <Link
                 href="/ressources"
-                className="group flex flex-col h-full rounded-2xl overflow-hidden transition-all duration-200 hover:-translate-y-1"
-                style={{ background: "var(--y-bg-pure)", boxShadow: "var(--y-shadow-sm)" }}
+                className="group flex flex-col h-full rounded-3xl overflow-hidden p-2 transition-all duration-200 hover:-translate-y-1"
+                style={{ background: "var(--y-bg-pure)", boxShadow: "inset 0 0 0 1px var(--y-line)" }}
               >
                 {/* Visuel */}
-                <div className="h-44 relative overflow-hidden" style={{ background: "var(--y-primary-100)" }}>
+                <div className="h-52 relative overflow-hidden rounded-[18px]" style={{ background: "var(--y-primary-100)" }}>
                   <img
                     src={a.img}
                     alt={a.title}
@@ -92,25 +71,25 @@ export function BlogSection() {
                     className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                   />
                   <span
-                    className="absolute top-3 left-3 text-[11px] font-medium px-2.5 py-1 rounded-full"
-                    style={{ background: "var(--y-bg-pure)", color: "var(--y-primary-700)" }}
+                    className="absolute top-3 left-3 text-[10px] font-mono uppercase tracking-[0.08em] px-2.5 py-1 rounded-full"
+                    style={{ background: "var(--y-lime)", color: "var(--y-lime-ink)" }}
                   >
                     {a.tag}
                   </span>
                 </div>
 
                 <div className="flex flex-col flex-1 p-5">
-                  <h3 className="text-lg font-semibold tracking-tight leading-snug" style={{ color: "var(--y-ink)" }}>
+                  <h3 className="text-xl font-medium tracking-[-0.025em] leading-snug" style={{ color: "var(--y-ink)" }}>
                     {a.title}
                   </h3>
                   <p className="mt-2 text-sm leading-relaxed flex-1" style={{ color: "var(--y-ink-3)" }}>
                     {a.excerpt}
                   </p>
                   <span
-                    className="mt-4 inline-flex items-center gap-1 text-sm font-medium transition-transform group-hover:gap-2"
+                    className="mt-4 inline-flex items-center gap-1.5 text-[12px] font-mono uppercase tracking-[0.08em] font-medium transition-transform group-hover:gap-2.5"
                     style={{ color: "var(--y-primary-700)" }}
                   >
-                    Lire l'article <ArrowRight size={14} />
+                    Lire l'article <ArrowUpRight size={14} />
                   </span>
                 </div>
               </Link>

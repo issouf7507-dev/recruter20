@@ -9,15 +9,8 @@ import {
 } from "@/lib/hooks/use-recruteurs";
 import { useCandidatures } from "@/lib/hooks/use-candidatures";
 import { SiteHeader } from "@/components/site-header";
+import { RecPageIntro, RecTabs, RecEmpty, RecSkeletonList, recBtn, recBtnStyle, recCard, recCardStyle } from "@/components/recruteur/ui";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-} from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -47,6 +40,9 @@ import {
   IconBuilding,
   IconStar,
   IconExternalLink,
+  IconClock,
+  IconMapPin,
+  IconStarFilled,
 } from "@tabler/icons-react";
 import { toast } from "sonner";
 
@@ -69,9 +65,9 @@ interface Entretien {
 }
 
 const TYPE_ICONS = {
-  VISIO: <IconVideo className="h-4 w-4" />,
-  TELEPHONE: <IconPhone className="h-4 w-4" />,
-  PRESENTIEL: <IconBuilding className="h-4 w-4" />,
+  VISIO: <IconVideo size={13} />,
+  TELEPHONE: <IconPhone size={13} />,
+  PRESENTIEL: <IconBuilding size={13} />,
 };
 
 const TYPE_LABELS = {
@@ -83,11 +79,6 @@ const STATUT_LABELS = {
   PLANIFIE: "Planifié",
   REALISE: "Réalisé",
   ANNULE: "Annulé",
-};
-const STATUT_COLORS: Record<string, string> = {
-  PLANIFIE: "bg-blue-100 text-blue-800",
-  REALISE: "bg-green-100 text-green-800",
-  ANNULE: "bg-red-100 text-red-800",
 };
 
 type EntretienFormType = {
@@ -214,245 +205,174 @@ export default function EntretiensPage() {
   });
 
   const entretiens = data ?? [];
-  const filtered =
-    filterStatut === "all"
-      ? entretiens
-      : entretiens.filter((e) => e.statut === filterStatut);
+  const maintenant = new Date();
+  const filtered = (filterStatut === "all" ? entretiens : entretiens.filter((e) => e.statut === filterStatut))
+    .slice()
+    .sort((x, y) => new Date(x.dateHeure).getTime() - new Date(y.dateHeure).getTime());
 
-  const upcoming = entretiens.filter(
-    (e) => e.statut === "PLANIFIE" && new Date(e.dateHeure) >= new Date(),
-  ).length;
+  const aVenir = filtered.filter((e) => e.statut === "PLANIFIE" && new Date(e.dateHeure) >= maintenant);
+  const aCloturer = filtered.filter((e) => e.statut === "PLANIFIE" && new Date(e.dateHeure) < maintenant);
+  const passes = filtered.filter((e) => e.statut !== "PLANIFIE").reverse();
+
+  const upcoming = entretiens.filter((e) => e.statut === "PLANIFIE" && new Date(e.dateHeure) >= maintenant).length;
+  const prochain = entretiens
+    .filter((e) => e.statut === "PLANIFIE" && new Date(e.dateHeure) >= maintenant)
+    .sort((x, y) => new Date(x.dateHeure).getTime() - new Date(y.dateHeure).getTime())[0];
+
+  const STATUT_STYLES: Record<string, { bg: string; fg: string }> = {
+    PLANIFIE: { bg: "var(--y-primary-50)", fg: "var(--y-primary-700)" },
+    REALISE: { bg: "var(--y-lime)", fg: "var(--y-lime-ink)" },
+    ANNULE: { bg: "rgba(229,72,77,0.12)", fg: "#e5484d" },
+  };
+
+  const dansCombien = (d: string) => {
+    const j = Math.round((new Date(new Date(d).toDateString()).getTime() - new Date(maintenant.toDateString()).getTime()) / 86400000);
+    if (j === 0) return "Aujourd'hui";
+    if (j === 1) return "Demain";
+    if (j > 1) return `Dans ${j} jours`;
+    return j === -1 ? "Hier" : `Il y a ${-j} jours`;
+  };
+
+  const supprimer = (e: Entretien) => {
+    if (!confirm(`Supprimer l'entretien avec ${e.application.candidat.prenom} ${e.application.candidat.nom} ?`)) return;
+    deleteMutation.mutate(e.id);
+  };
+
+  const iconBtn = "w-9 h-9 rounded-full inline-flex items-center justify-center transition-colors hover:bg-[var(--y-bg-soft)]";
+
+  const Ligne = ({ e }: { e: Entretien }) => {
+    const d = new Date(e.dateHeure);
+    const nom = `${e.application.candidat.prenom} ${e.application.candidat.nom}`.trim();
+    const st = STATUT_STYLES[e.statut];
+    const planifie = e.statut === "PLANIFIE";
+    return (
+      <li className={`${recCard} p-4 md:p-5 flex flex-col md:flex-row md:items-center gap-4`} style={{ ...recCardStyle, ...(e.statut === "ANNULE" ? { opacity: 0.7 } : {}) }}>
+        <div className="flex items-center gap-4 flex-1 min-w-0">
+          <div
+            className="w-16 h-16 rounded-2xl flex flex-col items-center justify-center shrink-0"
+            style={planifie ? { background: "var(--y-lime)", color: "var(--y-lime-ink)" } : { background: "var(--y-bg-soft)", color: "var(--y-ink)" }}
+          >
+            <span className="text-[10px] font-mono uppercase tracking-[0.1em]">{d.toLocaleDateString("fr-FR", { month: "short" }).replace(".", "")}</span>
+            <span className="text-2xl font-medium leading-none tracking-[-0.04em]">{d.getDate()}</span>
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[16px] font-medium tracking-[-0.02em]" style={{ color: "var(--y-ink)" }}>{nom}</span>
+              <span className="h-6 px-2.5 rounded-full text-[12px] font-medium inline-flex items-center" style={{ background: st.bg, color: st.fg }}>{STATUT_LABELS[e.statut]}</span>
+            </div>
+            <p className="mt-0.5 text-[13.5px] truncate" style={{ color: "var(--y-ink-2)" }}>
+              {e.titre}{e.application.jobOffer.title && !e.titre.includes(e.application.jobOffer.title) ? ` · ${e.application.jobOffer.title}` : ""}
+            </p>
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px]" style={{ color: "var(--y-ink-3)" }}>
+              <span className="inline-flex items-center gap-1"><IconClock size={13} /> {d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })} · {dansCombien(e.dateHeure)}</span>
+              <span className="inline-flex items-center gap-1">{TYPE_ICONS[e.type]} {TYPE_LABELS[e.type]}</span>
+              {e.lieu && !e.lieu.startsWith("http") && <span className="inline-flex items-center gap-1"><IconMapPin size={13} /> {e.lieu}</span>}
+              {e.evaluation !== null && e.evaluation > 0 && (
+                <span className="inline-flex items-center gap-1" style={{ color: "var(--y-ink)" }}><IconStarFilled size={13} style={{ color: "var(--y-primary)" }} /> {e.evaluation}/5</span>
+              )}
+            </div>
+            {(e.notes || e.feedback) && (
+              <p className="mt-2 text-[13px] line-clamp-2" style={{ color: "var(--y-ink-3)" }}>
+                {e.feedback ? <>« {e.feedback} »</> : e.notes}
+              </p>
+            )}
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5 md:justify-end shrink-0">
+          {planifie && e.lieu?.startsWith("http") && (
+            <a href={e.lieu} target="_blank" rel="noopener noreferrer" className={recBtn("ink", "sm")} style={recBtnStyle("ink")}>
+              <IconExternalLink size={14} /> Rejoindre
+            </a>
+          )}
+          {planifie && (
+            <>
+              <button
+                onClick={() => { setFeedbackTarget(e); setFeedback(e.feedback ?? ""); setEvaluation(e.evaluation ?? 0); }}
+                className={recBtn("outline", "sm")} style={recBtnStyle("outline")}
+              >
+                <IconStar size={14} /> Évaluer
+              </button>
+              <button onClick={() => updateMutation.mutate({ id: e.id, statut: "REALISE" })} className={recBtn("lime", "sm")} style={recBtnStyle("lime")} title="Marquer comme réalisé">
+                <IconCheck size={14} /> Réalisé
+              </button>
+              <button onClick={() => updateMutation.mutate({ id: e.id, statut: "ANNULE" })} className={iconBtn} style={{ color: "var(--y-ink-2)" }} title="Annuler l'entretien" aria-label="Annuler l'entretien">
+                <IconX size={16} />
+              </button>
+            </>
+          )}
+          {!planifie && !e.feedback && e.statut === "REALISE" && (
+            <button
+              onClick={() => { setFeedbackTarget(e); setFeedback(""); setEvaluation(e.evaluation ?? 0); }}
+              className={recBtn("outline", "sm")} style={recBtnStyle("outline")}
+            >
+              <IconStar size={14} /> Ajouter un retour
+            </button>
+          )}
+          <button onClick={() => setEditTarget(e)} className={iconBtn} style={{ color: "var(--y-ink-2)" }} title="Modifier" aria-label="Modifier"><IconEdit size={16} /></button>
+          <button onClick={() => supprimer(e)} className={iconBtn} style={{ color: "#e5484d" }} title="Supprimer" aria-label="Supprimer"><IconTrash size={16} /></button>
+        </div>
+      </li>
+    );
+  };
+
+  const Groupe = ({ titre, items, note }: { titre: string; items: Entretien[]; note?: string }) =>
+    items.length === 0 ? null : (
+      <section className="mt-8 first:mt-0">
+        <div className="flex items-baseline gap-3 mb-3 px-1">
+          <h3 className="text-[11px] font-mono uppercase tracking-[0.16em]" style={{ color: "var(--y-ink-3)" }}>{titre} · {items.length}</h3>
+          {note && <span className="text-[12.5px]" style={{ color: "var(--y-ink-3)" }}>{note}</span>}
+        </div>
+        <ul className="flex flex-col gap-3">{items.map((e) => <Ligne key={e.id} e={e} />)}</ul>
+      </section>
+    );
 
   return (
     <>
       <SiteHeader title="Entretiens" />
-      <div className="flex flex-1 flex-col">
-        <div className="flex flex-col gap-4 py-4 md:gap-6 md:py-6">
-          <div className="px-4 lg:px-6">
-            {/* Header */}
-            <div className="mb-6 flex items-center justify-between">
-              <div>
-                <h1 className="text-2xl font-bold flex items-center gap-2">
-                  <IconCalendar className="h-6 w-6" />
-                  Entretiens
-                </h1>
-                <p className="text-muted-foreground mt-1">
-                  Planifiez, suivez et évaluez vos entretiens
-                </p>
-              </div>
-              <Button onClick={() => setShowCreate(true)} className="gap-2">
-                <IconPlus className="h-4 w-4" />
-                Planifier un entretien
-              </Button>
-            </div>
+      <div className="max-w-6xl mx-auto px-4 lg:px-8 py-8 lg:py-10">
+        <RecPageIntro
+          eyebrow={`Entretiens · ${entretiens.length} au total`}
+          title={upcoming === 0 ? "Aucun entretien" : `${upcoming} entretien${upcoming > 1 ? "s" : ""} à venir,`}
+          muted={prochain ? `prochain : ${dansCombien(prochain.dateHeure).toLowerCase()} à ${new Date(prochain.dateHeure).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}.` : "planifiez le premier."}
+        >
+          <button onClick={() => setShowCreate(true)} className={recBtn("lime")} style={recBtnStyle("lime")}>
+            <IconPlus size={15} /> Planifier un entretien
+          </button>
+        </RecPageIntro>
 
-            {/* Stats rapides */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-              <Card>
-                <CardContent className="p-4 flex items-center gap-3">
-                  <IconCalendar className="h-8 w-8 text-blue-500" />
-                  <div>
-                    <p className="text-sm text-muted-foreground">À venir</p>
-                    <p className="text-2xl font-bold">{upcoming}</p>
-                  </div>
-                </CardContent>
-              </Card>
-              <Card>
-                <CardContent className="p-4 flex items-center gap-3">
-                  <IconCheck className="h-8 w-8 text-green-500" />
-                  <div>
-                    <p className="text-sm text-muted-foreground">Réalisés</p>
-                    <p className="text-2xl font-bold">
-                      {entretiens.filter((e) => e.statut === "REALISE").length}
-                    </p>
-                  </div>
-                </CardContent>
-              </Card>
-              <Card>
-                <CardContent className="p-4 flex items-center gap-3">
-                  <IconX className="h-8 w-8 text-red-500" />
-                  <div>
-                    <p className="text-sm text-muted-foreground">Annulés</p>
-                    <p className="text-2xl font-bold">
-                      {entretiens.filter((e) => e.statut === "ANNULE").length}
-                    </p>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
+        <div className="mt-7">
+          <RecTabs
+            label="Statut"
+            value={filterStatut}
+            onChange={setFilterStatut}
+            items={[
+              { value: "all", label: "Tous", count: entretiens.length },
+              { value: "PLANIFIE", label: "Planifiés", count: entretiens.filter((e) => e.statut === "PLANIFIE").length },
+              { value: "REALISE", label: "Réalisés", count: entretiens.filter((e) => e.statut === "REALISE").length },
+              { value: "ANNULE", label: "Annulés", count: entretiens.filter((e) => e.statut === "ANNULE").length },
+            ]}
+          />
+        </div>
 
-            {/* Filtre */}
-            <div className="mb-4 flex gap-2">
-              {["all", "PLANIFIE", "REALISE", "ANNULE"].map((s) => (
-                <Button
-                  key={s}
-                  variant={filterStatut === s ? "default" : "outline"}
-                  size="sm"
-                  onClick={() => setFilterStatut(s)}
-                >
-                  {s === "all"
-                    ? "Tous"
-                    : STATUT_LABELS[s as keyof typeof STATUT_LABELS]}
-                </Button>
-              ))}
-            </div>
-
-            {/* Liste */}
-            {isLoading ? (
-              <div className="flex h-32 items-center justify-center text-muted-foreground">
-                Chargement...
-              </div>
-            ) : filtered.length === 0 ? (
-              <Card>
-                <CardContent className="p-8 text-center">
-                  <IconCalendar className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                  <p className="text-muted-foreground">
-                    Aucun entretien trouvé.
-                  </p>
-                  <Button
-                    className="mt-4"
-                    variant="outline"
-                    onClick={() => setShowCreate(true)}
-                  >
-                    Planifier le premier entretien
-                  </Button>
-                </CardContent>
-              </Card>
-            ) : (
-              <div className="space-y-4">
-                {filtered.map((e) => (
-                  <Card
-                    key={e.id}
-                    className="hover:shadow-md transition-shadow"
-                  >
-                    <CardHeader className="pb-2">
-                      <div className="flex items-start justify-between gap-4">
-                        <div>
-                          <div className="flex items-center gap-2 mb-1">
-                            {TYPE_ICONS[e.type]}
-                            <CardTitle className="text-base">
-                              {e.titre}
-                            </CardTitle>
-                            <span
-                              className={`text-xs px-2 py-0.5 rounded-full font-medium ${STATUT_COLORS[e.statut]}`}
-                            >
-                              {STATUT_LABELS[e.statut]}
-                            </span>
-                          </div>
-                          <CardDescription>
-                            {e.application.candidat.prenom}{" "}
-                            {e.application.candidat.nom} —{" "}
-                            {e.application.jobOffer.title}
-                          </CardDescription>
-                        </div>
-                        <div className="flex gap-1">
-                          {e.statut === "PLANIFIE" && (
-                            <>
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => {
-                                  setFeedbackTarget(e);
-                                  setFeedback(e.feedback ?? "");
-                                  setEvaluation(e.evaluation ?? 0);
-                                }}
-                              >
-                                Feedback
-                              </Button>
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() =>
-                                  updateMutation.mutate({
-                                    id: e.id,
-                                    statut: "REALISE",
-                                  })
-                                }
-                              >
-                                <IconCheck className="h-4 w-4" />
-                              </Button>
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() =>
-                                  updateMutation.mutate({
-                                    id: e.id,
-                                    statut: "ANNULE",
-                                  })
-                                }
-                              >
-                                <IconX className="h-4 w-4" />
-                              </Button>
-                            </>
-                          )}
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => setEditTarget(e)}
-                          >
-                            <IconEdit className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => deleteMutation.mutate(e.id)}
-                          >
-                            <IconTrash className="h-4 w-4 text-red-500" />
-                          </Button>
-                        </div>
-                      </div>
-                    </CardHeader>
-                    <CardContent className="pt-0">
-                      <div className="flex flex-wrap gap-4 text-sm text-muted-foreground">
-                        <span className="flex items-center gap-1">
-                          <IconCalendar className="h-4 w-4" />
-                          {new Date(e.dateHeure).toLocaleString("fr-FR", {
-                            weekday: "short",
-                            day: "numeric",
-                            month: "short",
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          })}
-                        </span>
-                        <Badge variant="outline">{TYPE_LABELS[e.type]}</Badge>
-                        {e.lieu && (
-                          e.lieu.startsWith("http") ? (
-                            <a
-                              href={e.lieu}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="flex items-center gap-1 text-blue-600 hover:underline dark:text-blue-400"
-                            >
-                              <IconExternalLink className="h-3.5 w-3.5" />
-                              Rejoindre la réunion
-                            </a>
-                          ) : (
-                            <span>{e.lieu}</span>
-                          )
-                        )}
-                        {e.evaluation !== null && (
-                          <span className="flex items-center gap-1">
-                            <IconStar className="h-4 w-4 text-yellow-500" />
-                            {e.evaluation}/5
-                          </span>
-                        )}
-                      </div>
-                      {e.notes && (
-                        <p className="mt-2 text-sm text-muted-foreground line-clamp-2">
-                          {e.notes}
-                        </p>
-                      )}
-                      {e.feedback && (
-                        <p className="mt-1 text-sm italic text-muted-foreground line-clamp-2">
-                          Feedback : {e.feedback}
-                        </p>
-                      )}
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-            )}
-          </div>
+        <div className="mt-6">
+          {isLoading ? (
+            <RecSkeletonList rows={3} height={104} />
+          ) : filtered.length === 0 ? (
+            <RecEmpty
+              icon={<IconCalendar size={22} />}
+              title={filterStatut === "all" ? "Pas encore d'entretien" : "Aucun entretien ici"}
+              text={filterStatut === "all" ? "Planifiez un entretien depuis une candidature : le candidat le verra dans son espace." : "Aucun entretien ne correspond à ce filtre."}
+            >
+              <button onClick={() => setShowCreate(true)} className={recBtn("lime")} style={recBtnStyle("lime")}><IconPlus size={15} /> Planifier un entretien</button>
+            </RecEmpty>
+          ) : (
+            <>
+              <Groupe titre="À venir" items={aVenir} />
+              <Groupe titre="À clôturer" items={aCloturer} note="La date est passée : indiquez s'il a eu lieu." />
+              <Groupe titre="Historique" items={passes} />
+            </>
+          )}
         </div>
       </div>
 

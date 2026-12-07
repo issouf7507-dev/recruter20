@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react";
 
-type NavItem = { id: string; title: string; accent: string };
+type NavItem = { id: string; title: string; n: string };
 
+/** Sommaire collant : met en avant le guide en cours de lecture. */
 export function GuideNav({ items }: { items: NavItem[] }) {
   const [active, setActive] = useState(items[0]?.id ?? "");
 
@@ -26,14 +27,11 @@ export function GuideNav({ items }: { items: NavItem[] }) {
 
   return (
     <nav aria-label="Sommaire des guides" className="lg:sticky lg:top-28">
-      <p
-        className="hidden lg:block text-[11px] font-semibold uppercase tracking-widest mb-4"
-        style={{ color: "var(--y-ink-4)" }}
-      >
+      <p className="hidden lg:block text-[11px] font-mono uppercase tracking-[0.18em] mb-4" style={{ color: "var(--y-ink-3)" }}>
         Sommaire
       </p>
 
-      <ul className="flex lg:flex-col gap-1 overflow-x-auto lg:overflow-visible -mx-6 px-6 lg:mx-0 lg:px-0 pb-1 lg:pb-0">
+      <ul className="flex lg:flex-col gap-1.5 overflow-x-auto lg:overflow-visible -mx-5 px-5 lg:mx-0 lg:px-0 pb-1 lg:pb-0">
         {items.map((item) => {
           const isActive = active === item.id;
           return (
@@ -41,23 +39,29 @@ export function GuideNav({ items }: { items: NavItem[] }) {
               <a
                 href={`#${item.id}`}
                 aria-current={isActive ? "true" : undefined}
-                className="relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors whitespace-nowrap lg:whitespace-normal"
+                className="flex items-center gap-3 rounded-full pl-3 pr-4 h-10 text-sm transition-colors whitespace-nowrap"
                 style={{
-                  background: isActive ? "var(--y-bg-pure)" : "transparent",
-                  color: isActive ? "var(--y-ink)" : "var(--y-ink-3)",
-                  fontWeight: isActive ? 600 : 400,
-                  boxShadow: isActive ? "var(--y-shadow-sm)" : "none",
+                  background: isActive ? "var(--y-bg-ink)" : "var(--y-bg-soft)",
+                  color: isActive ? "#fff" : "var(--y-ink-2)",
                 }}
               >
-                <span
-                  className="w-1 h-4 rounded-full shrink-0 transition-opacity"
-                  style={{ background: item.accent, opacity: isActive ? 1 : 0.25 }}
-                />
+                <span className="text-[11px] font-mono" style={{ color: isActive ? "var(--y-lime)" : "var(--y-ink-4)" }}>
+                  {item.n}
+                </span>
                 {item.title}
               </a>
             </li>
           );
         })}
+        <li className="shrink-0 lg:mt-3">
+          <a
+            href="#modeles"
+            className="flex items-center gap-2 rounded-full px-4 h-10 text-sm font-medium whitespace-nowrap"
+            style={{ background: "var(--y-lime)", color: "var(--y-lime-ink)" }}
+          >
+            Modèles gratuits
+          </a>
+        </li>
       </ul>
     </nav>
   );

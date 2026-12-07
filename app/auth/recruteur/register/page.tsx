@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import AuthForm from "@/components/auth/AuthForm";
-import AuthSidePanel from "@/components/auth/AuthSidePanel";
 import { signUp } from "@/lib/auth-client";
 import { completeSignupRecruteur } from "@/lib/actions/signup";
 import { toast } from "sonner";
@@ -79,9 +78,6 @@ export default function RecruiterRegisterPage() {
   };
 
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", minHeight: "100vh", fontFamily: '"Inter Tight", system-ui, sans-serif' }}>
-      <AuthSidePanel userType="recruteur" />
-      <AuthForm type="register" userType="recruteur" onSubmit={handleSubmit} isLoading={isLoading} />
-    </div>
+    <AuthForm type="register" userType="recruteur" onSubmit={handleSubmit} isLoading={isLoading} />
   );
 }

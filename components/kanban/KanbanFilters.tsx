@@ -1,6 +1,5 @@
 "use client";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
@@ -53,14 +52,17 @@ export function KanbanFilters({ recruteurId, filters, onChange }: Props) {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="outline" size="sm">
-          <IconFilter className="h-4 w-4 mr-1.5" /> Filtres
+        <button
+          className="h-10 px-4 rounded-full text-[13px] inline-flex items-center gap-1.5 transition-colors hover:bg-[var(--y-bg-soft)]"
+          style={activeCount > 0 ? { background: "var(--y-ink)", color: "var(--y-bg-pure)" } : { color: "var(--y-ink)", boxShadow: "inset 0 0 0 1px var(--y-line-2)" }}
+        >
+          <IconFilter size={15} /> Filtres
           {activeCount > 0 && (
-            <Badge variant="secondary" className="ml-1.5 h-5 px-1.5 text-xs">
+            <span className="h-5 min-w-5 px-1.5 rounded-full text-[11px] inline-flex items-center justify-center" style={{ background: "var(--y-lime)", color: "var(--y-lime-ink)" }}>
               {activeCount}
-            </Badge>
+            </span>
           )}
-        </Button>
+        </button>
       </PopoverTrigger>
       <PopoverContent className="w-72" align="end">
         <div className="space-y-4">

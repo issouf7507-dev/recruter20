@@ -1,25 +1,24 @@
 "use client";
 
 import { useState } from "react";
-import { SiteHeader } from "@/components/site-header";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
+import { CandidatHeader } from "@/components/candidat/CandidatHeader";
+import { OffreCandidatCard } from "@/components/candidat/OffreCandidatCard";
 import { useOffers } from "@/lib/hooks/use-offers";
 import { useCandidat } from "@/lib/hooks/use-candidat";
 import { useCandidatures } from "@/lib/hooks/use-candidatures";
-import {
-  IconSearch, IconMapPin, IconBriefcase, IconCurrencyEuro,
-  IconCalendar, IconLoader, IconChevronLeft, IconChevronRight,
-} from "@tabler/icons-react";
+import { IconSearch, IconChevronLeft, IconChevronRight, IconX } from "@tabler/icons-react";
 import { toast } from "sonner";
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
+const TYPES = ["CDI", "CDD", "Stage", "Freelance"];
 
 export default function CandidatOffresPage() {
   const { candidat } = useCandidat();
   const { createCandidature, hasApplied } = useCandidatures(candidat?.id);
   const [searchQuery, setSearchQuery] = useState("");
   const [submittedSearch, setSubmittedSearch] = useState("");
+  const [type, setType] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
 
   const { data, isLoading } = useOffers({
@@ -27,10 +26,17 @@ export default function CandidatOffresPage() {
     limit: 12,
     etat: "active",
     search: submittedSearch || undefined,
+    types: type ? [type] : undefined,
   });
 
   const offres = data?.items ?? [];
   const pagination = data?.pagination;
+  const total = pagination?.total ?? offres.length;
+
+  const submit = () => {
+    setSubmittedSearch(searchQuery.trim());
+    setCurrentPage(1);
+  };
 
   const handlePostuler = async (jobOfferId: string) => {
     if (!candidat?.id) { toast.error("Connectez-vous pour postuler"); return; }
@@ -44,109 +50,114 @@ export default function CandidatOffresPage() {
 
   return (
     <>
-      <SiteHeader title="Parcourir les offres" />
-      <div className="flex flex-1 flex-col">
-        <div className="flex flex-col gap-4 py-4 md:py-6 px-4 lg:px-6">
-          <div>
-            <h1 className="text-2xl font-bold flex items-center gap-2">
-              <IconBriefcase className="h-6 w-6" />
-              Parcourir les offres
-            </h1>
-            <p className="text-muted-foreground mt-1">Trouvez et postulez directement depuis votre espace.</p>
-          </div>
+      <CandidatHeader title="Parcourir les offres" />
+      <div className="flex-1 overflow-y-auto">
+        <div className="max-w-6xl mx-auto px-4 lg:px-8 py-8 lg:py-10">
+          <h2 className="text-[1.9rem] md:text-[2.4rem] leading-[1.05] font-medium tracking-[-0.045em]" style={{ color: "var(--y-ink)" }}>
+            Parcourir les offres
+          </h2>
+          <p className="mt-2 text-[15px]" style={{ color: "var(--y-ink-2)" }}>
+            Postulez en un clic : votre profil et votre CV sont envoyés au recruteur.
+          </p>
 
           {/* Recherche */}
-          <div className="flex gap-2">
-            <div className="relative flex-1">
-              <IconSearch className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Rechercher un poste..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                onKeyDown={(e) => { if (e.key === "Enter") { setSubmittedSearch(searchQuery); setCurrentPage(1); } }}
-                className="pl-9"
-              />
-            </div>
-            <Button onClick={() => { setSubmittedSearch(searchQuery); setCurrentPage(1); }} className="bg-[#a590ff] text-white hover:bg-[#a590ff]/90">
+          <form
+            onSubmit={(e) => { e.preventDefault(); submit(); }}
+            className="mt-6 flex items-center gap-2 p-1.5 pl-5 rounded-full max-w-2xl"
+            style={{ background: "var(--y-bg-pure)", boxShadow: "inset 0 0 0 1px var(--y-line-2)" }}
+          >
+            <IconSearch size={17} style={{ color: "var(--y-ink-3)" }} className="shrink-0" />
+            <input
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Poste, compétence, entreprise…"
+              aria-label="Rechercher une offre"
+              className="flex-1 min-w-0 h-10 bg-transparent text-[15px] outline-none"
+              style={{ color: "var(--y-ink)" }}
+            />
+            {searchQuery && (
+              <button type="button" onClick={() => { setSearchQuery(""); setSubmittedSearch(""); setCurrentPage(1); }} className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-black/5" aria-label="Effacer" style={{ color: "var(--y-ink-3)" }}>
+                <IconX size={15} />
+              </button>
+            )}
+            <button type="submit" className="h-10 px-5 rounded-full text-[11.5px] font-mono uppercase tracking-[0.08em] font-medium shrink-0" style={{ background: "var(--y-lime)", color: "var(--y-lime-ink)" }}>
               Rechercher
-            </Button>
+            </button>
+          </form>
+
+          {/* Filtres contrat + compteur */}
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            {[null, ...TYPES].map((t) => {
+              const active = type === t;
+              return (
+                <button
+                  key={t ?? "tous"}
+                  onClick={() => { setType(t); setCurrentPage(1); }}
+                  className="h-9 px-4 rounded-full text-[13px] transition-colors"
+                  style={active ? { background: "var(--y-bg-ink)", color: "#fff" } : { background: "var(--y-bg-soft)", color: "var(--y-ink-2)" }}
+                >
+                  {t ?? "Tous les contrats"}
+                </button>
+              );
+            })}
+            {!isLoading && (
+              <span className="ml-auto text-[13px]" style={{ color: "var(--y-ink-3)" }}>
+                {total} offre{total > 1 ? "s" : ""}
+                {submittedSearch && <> pour « <b style={{ color: "var(--y-ink)" }}>{submittedSearch}</b> »</>}
+              </span>
+            )}
           </div>
 
           {/* Résultats */}
-          {isLoading ? (
-            <div className="flex items-center justify-center py-16">
-              <IconLoader className="h-8 w-8 animate-spin text-muted-foreground" />
-            </div>
-          ) : offres.length === 0 ? (
-            <Card><CardContent className="py-12 text-center text-muted-foreground">Aucune offre trouvée</CardContent></Card>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-              {offres.map((offre: any) => {
-                const applied = hasApplied(offre.id);
-                return (
-                  <Card key={offre.id} className="hover:shadow-md transition-shadow flex flex-col">
-                    <CardHeader className="pb-2">
-                      <div className="flex items-start gap-3">
-                        {offre.logo ? (
-                          <img src={offre.logo} alt={offre.company ?? ""} className="w-10 h-10 rounded-lg object-cover border shrink-0" />
-                        ) : (
-                          <div className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center shrink-0">
-                            <IconBriefcase className="h-5 w-5 text-muted-foreground" />
-                          </div>
-                        )}
-                        <div className="flex-1 min-w-0">
-                          <CardTitle className="text-sm leading-tight">{offre.title}</CardTitle>
-                          {offre.company && <CardDescription className="text-xs mt-0.5">{offre.company}</CardDescription>}
-                        </div>
-                      </div>
-                    </CardHeader>
-                    <CardContent className="flex-1 flex flex-col gap-3">
-                      <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
-                        {offre.location && <span className="flex items-center gap-1"><IconMapPin className="h-3 w-3" />{offre.location}</span>}
-                        {offre.type && <Badge variant="outline" className="text-xs uppercase">{offre.type}</Badge>}
-                        {(offre.salaryMin || offre.salaryMax) && (
-                          <span className="flex items-center gap-1">
-                            <IconCurrencyEuro className="h-3 w-3" />
-                            {[offre.salaryMin, offre.salaryMax].filter(Boolean).join(" – ")} {offre.salaryCurrency ?? ""}
-                          </span>
-                        )}
-                      </div>
-                      {offre.duedate && (
-                        <p className="text-xs text-muted-foreground flex items-center gap-1">
-                          <IconCalendar className="h-3 w-3" />
-                          Clôture : {new Date(offre.duedate).toLocaleDateString("fr-FR")}
-                        </p>
-                      )}
-                      <div className="flex gap-2 mt-auto pt-2">
-                        <Button variant="outline" size="sm" className="flex-1 h-8 text-xs" asChild>
-                          <a href={`/offres/${offre.id}`} target="_blank">Voir</a>
-                        </Button>
-                        <Button
-                          size="sm"
-                          className="flex-1 h-8 text-xs bg-[#a590ff] text-white hover:bg-[#a590ff]/90"
-                          disabled={applied || createCandidature.isPending}
-                          onClick={() => handlePostuler(offre.id)}
-                        >
-                          {applied ? "Postulé ✓" : "Postuler"}
-                        </Button>
-                      </div>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          )}
+          <div className="mt-6">
+            {isLoading ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+                {[...Array(6)].map((_, i) => <div key={i} className="yl-skel h-52" style={{ borderRadius: 24 }} />)}
+              </div>
+            ) : offres.length === 0 ? (
+              <div className="rounded-[24px] py-14 px-6 text-center" style={{ background: "var(--y-bg-soft)" }}>
+                <p className="text-[15px] font-medium" style={{ color: "var(--y-ink)" }}>Aucune offre ne correspond</p>
+                <p className="mt-1 text-[13px]" style={{ color: "var(--y-ink-3)" }}>Essayez un autre mot-clé ou un autre type de contrat.</p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+                {offres.map((offre: any) => (
+                  <OffreCandidatCard
+                    key={offre.id}
+                    offre={offre}
+                    applied={hasApplied(offre.id)}
+                    pending={createCandidature.isPending}
+                    onApply={() => handlePostuler(offre.id)}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
 
           {/* Pagination */}
           {pagination && pagination.totalPages > 1 && (
-            <div className="flex items-center justify-center gap-2 pt-2">
-              <Button variant="outline" size="sm" onClick={() => setCurrentPage((p) => p - 1)} disabled={currentPage === 1}>
-                <IconChevronLeft className="h-4 w-4" />
-              </Button>
-              <span className="text-sm text-muted-foreground">Page {currentPage} / {pagination.totalPages}</span>
-              <Button variant="outline" size="sm" onClick={() => setCurrentPage((p) => p + 1)} disabled={currentPage === pagination.totalPages}>
-                <IconChevronRight className="h-4 w-4" />
-              </Button>
+            <div className="mt-8 flex items-center justify-center gap-3">
+              <button
+                onClick={() => setCurrentPage((p) => p - 1)}
+                disabled={currentPage === 1}
+                className="w-10 h-10 rounded-full flex items-center justify-center disabled:opacity-30"
+                style={{ boxShadow: "inset 0 0 0 1px var(--y-line-2)", color: "var(--y-ink)" }}
+                aria-label="Page précédente"
+              >
+                <IconChevronLeft size={16} />
+              </button>
+              <span className="text-[13px] font-mono" style={{ color: "var(--y-ink-2)" }}>
+                {currentPage} / {pagination.totalPages}
+              </span>
+              <button
+                onClick={() => setCurrentPage((p) => p + 1)}
+                disabled={currentPage === pagination.totalPages}
+                className="w-10 h-10 rounded-full flex items-center justify-center disabled:opacity-30"
+                style={{ boxShadow: "inset 0 0 0 1px var(--y-line-2)", color: "var(--y-ink)" }}
+                aria-label="Page suivante"
+              >
+                <IconChevronRight size={16} />
+              </button>
             </div>
           )}
         </div>

@@ -15,9 +15,9 @@ export default function KanbanPage() {
   return (
     <RequirePlan minPlan="PME" featureName="Tableau Kanban">
       <>
-        <SiteHeader title="Tableau Kanban" />
-        <div className="flex flex-1 flex-col">
-          <div className="px-4 lg:px-6 py-4 lg:py-6 flex-1">
+        <SiteHeader title="Kanban" />
+        <div className="flex flex-1 flex-col min-w-0">
+          <div className="px-4 lg:px-8 py-8 lg:py-10 flex-1 min-w-0">
             {recruteurId && (
               <KanbanBoard recruteurId={recruteurId} userId={session?.user?.id} />
             )}

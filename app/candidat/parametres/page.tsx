@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { SiteHeader } from "@/components/site-header";
+import { CandidatHeader } from "@/components/candidat/CandidatHeader";
 import { useSession, changePassword } from "@/lib/auth-client";
 import { toast } from "sonner";
 import {
@@ -150,7 +150,7 @@ export default function CandidatParametresPage() {
 
   return (
     <>
-      <SiteHeader title="Paramètres" />
+      <CandidatHeader title="Paramètres" />
       <div className="flex flex-1 flex-col">
         <div className="flex flex-col gap-4 py-4 md:gap-6 md:py-6 px-4 lg:px-6">
           <div className="mb-2">

@@ -3,7 +3,7 @@ import {
   MapPin,
   Briefcase,
   Clock,
-  DollarSign,
+  Wallet,
   Share2,
   Bookmark,
   Building2,
@@ -39,6 +39,8 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { useQuery } from "@tanstack/react-query";
+import { OffreCard } from "@/components/public/OffreCard";
+import { formatSalaire } from "@/components/candidat/OffreCandidatCard";
 
 export default function OffreDetailPage({
   params,
@@ -101,6 +103,7 @@ export default function OffreDetailPage({
   const { data: similarOffersData } = useOffers(
     {
       limit: 4,
+      etat: "active",
     },
     {
       enabled: !!id,
@@ -110,25 +113,7 @@ export default function OffreDetailPage({
   // Transform similar offers and exclude current offer
   const similarJobs = React.useMemo(() => {
     if (!similarOffersData?.items) return [];
-
-    return similarOffersData.items
-      .filter((offer) => offer.id !== id)
-      .slice(0, 3)
-      .map((offer) => ({
-        id: offer.id,
-        title: offer.title,
-        company: offer.company || "Entreprise",
-        location: offer.location || "Non spécifié",
-        type: offer.type?.toUpperCase() || "CDI",
-        salary:
-          offer.salaryMin && offer.salaryMax
-            ? `${offer.salaryMin.toLocaleString()}-${offer.salaryMax.toLocaleString()}`
-            : offer.salaryMin
-              ? `${offer.salaryMin.toLocaleString()}+`
-              : "",
-        logo: offer.logo || null,
-        salaryCurrency: offer.salaryCurrency || "",
-      }));
+    return similarOffersData.items.filter((offer) => offer.id !== id && offer.etat === "active").slice(0, 3);
   }, [similarOffersData, id]);
 
   // console.log(documents);
@@ -140,7 +125,7 @@ export default function OffreDetailPage({
         <div className="text-center">
           <Loader2Icon className="h-12 w-12 mx-auto mb-4 animate-spin" style={{ color: "var(--y-primary)" }} />
           {/* <AlertCircle className="w-16 h-16 text-gray-400 mx-auto mb-4" />
-          <h1 className="text-2xl font-bold text-gray-900 mb-2">
+          <h1 className="text-2xl font-medium text-gray-900 mb-2">
             Offre non trouvée
           </h1>
           <p className="text-gray-600 mb-6">
@@ -267,17 +252,16 @@ export default function OffreDetailPage({
   return (
     <div className="min-h-screen" style={{ background: "var(--y-bg)" }}>
       {/* Job Header — bloc violet cohérent avec la refonte */}
-      <div
-        className="relative overflow-hidden px-6 md:px-12 lg:px-20 pt-28 pb-14 md:pb-16"
-        style={{ background: "linear-gradient(155deg, #7c5cbf 0%, #5f47a0 55%, #4a3781 100%)" }}
-      >
-        <div className="yl-orb" style={{ width: 420, height: 420, top: -160, right: -120, background: "rgba(255,255,255,0.14)" }} />
+      <div className="p-2 md:p-3">
+      <div className="yl-sky relative overflow-hidden rounded-[24px] md:rounded-[32px] px-5 md:px-12 lg:px-20 pt-28 pb-14 md:pb-16">
+        <div className="yl-cloud" style={{ width: 380, height: 120, left: -80, bottom: 0, opacity: 0.75 }} />
+        <div className="yl-cloud" style={{ width: 340, height: 110, right: -60, bottom: 20, opacity: 0.65 }} />
 
         <div className="relative z-10 max-w-6xl mx-auto">
           <Link
             href="/offres"
-            className="inline-flex items-center gap-1.5 text-sm font-medium transition-colors"
-            style={{ color: "rgba(255,255,255,0.8)" }}
+            className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full text-[11.5px] font-mono uppercase tracking-[0.08em] transition-colors hover:bg-white/25"
+            style={{ color: "#fff", background: "rgba(255,255,255,0.14)", boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.25)" }}
           >
             ← Retour aux offres
           </Link>
@@ -299,16 +283,17 @@ export default function OffreDetailPage({
                 />
               ) : (
                 <div
-                  className="w-20 h-20 md:w-24 md:h-24 rounded-2xl flex items-center justify-center shrink-0"
-                  style={{ background: "var(--y-primary-50)", color: "var(--y-primary-700)" }}
+                  className="w-20 h-20 md:w-24 md:h-24 rounded-2xl flex items-center justify-center shrink-0 text-2xl md:text-3xl font-medium text-white"
+                  style={{ background: "linear-gradient(135deg, #a590ff 0%, #7c5cbf 100%)" }}
+                  aria-hidden="true"
                 >
-                  <Briefcase className="w-10 h-10 md:w-12 md:h-12" />
+                  {(jobDetail.company || jobDetail.title || "?").split(/\s+/).filter(Boolean).slice(0, 2).map((w: string) => w[0]).join("").toUpperCase()}
                 </div>
               )}
               <div className="flex-1 min-w-0">
                 <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 mb-4">
                   <div>
-                    <h1 className="text-2xl md:text-4xl font-semibold tracking-[-0.02em] mb-2" style={{ color: "var(--y-ink)" }}>
+                    <h1 className="text-2xl md:text-4xl font-medium tracking-[-0.04em] mb-2" style={{ color: "var(--y-ink)" }}>
                       {jobDetail.title}
                     </h1>
                     <p className="text-lg md:text-xl font-medium" style={{ color: "var(--y-ink-2)" }}>
@@ -325,14 +310,14 @@ export default function OffreDetailPage({
                   </button>
                 </div>
 
-                <div className="flex flex-wrap gap-2 md:gap-3 mb-6 text-sm">
+                <div className="flex flex-wrap gap-2 md:gap-3 mb-6 lg:mb-0 text-sm">
                   {[
                     { icon: MapPin, label: jobDetail.location },
                     { icon: Briefcase, label: jobDetail.type },
-                    { icon: Clock, label: new Date(jobDetail.createdAt).toLocaleDateString() },
+                    { icon: Clock, label: `Publiée le ${new Date(jobDetail.createdAt).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}` },
                     (jobDetail.salaryMin || jobDetail.salaryMax) && {
-                      icon: DollarSign,
-                      label: `${jobDetail.salaryMin ?? ""}${jobDetail.salaryMin && jobDetail.salaryMax ? " - " : ""}${jobDetail.salaryMax ?? ""} ${jobDetail.salaryCurrency ?? ""}`,
+                      icon: Wallet,
+                      label: formatSalaire(jobDetail.salaryMin, jobDetail.salaryMax, jobDetail.salaryCurrency),
                     },
                   ]
                     .filter(Boolean)
@@ -371,13 +356,12 @@ export default function OffreDetailPage({
                 </div>
 
                 <button
-                  className="w-full md:w-auto h-12 px-8 rounded-full font-medium text-base transition-transform hover:-translate-y-0.5 cursor-pointer disabled:opacity-60 disabled:hover:translate-y-0"
+                  className="lg:hidden w-full md:w-auto h-12 px-8 rounded-full font-medium text-[13px] font-mono uppercase tracking-[0.08em] transition-transform hover:-translate-y-0.5 cursor-pointer disabled:opacity-60 disabled:hover:translate-y-0"
                   style={{
                     background: hasApplied(jobDetail?.id)
                       ? "var(--y-bg-soft)"
-                      : "linear-gradient(135deg, var(--y-primary), var(--y-primary-700))",
-                    color: hasApplied(jobDetail?.id) ? "var(--y-ink-3)" : "#fff",
-                    boxShadow: hasApplied(jobDetail?.id) ? "none" : "var(--y-shadow-violet)",
+                      : "var(--y-lime)",
+                    color: hasApplied(jobDetail?.id) ? "var(--y-ink-3)" : "var(--y-lime-ink)",
                   }}
                   onClick={handlePostulerModal}
                   disabled={hasApplied(jobDetail?.id)}
@@ -393,9 +377,10 @@ export default function OffreDetailPage({
           </motion.div>
         </div>
       </div>
+      </div>
 
       {/* Main Content */}
-      <div className="max-w-6xl mx-auto px-6 md:px-12 lg:px-20 py-12">
+      <div className="max-w-6xl mx-auto px-5 md:px-12 lg:px-20 py-12">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Left Column - Job Details */}
           <div className="lg:col-span-2 space-y-6">
@@ -404,11 +389,11 @@ export default function OffreDetailPage({
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, delay: 0.1 }}
-              className="rounded-2xl p-6 md:p-8"
-              style={{ background: "var(--y-bg-pure)", boxShadow: "var(--y-shadow-sm)" }}
+              className="rounded-[28px] p-6 md:p-8"
+              style={{ background: "var(--y-bg-pure)", boxShadow: "inset 0 0 0 1px var(--y-line)" }}
             >
               <div className="flex items-center gap-3 mb-4">
-                <h2 className="text-xl md:text-2xl font-semibold tracking-[-0.02em]" style={{ color: "var(--y-ink)" }}>
+                <h2 className="text-xl md:text-2xl font-medium tracking-[-0.04em]" style={{ color: "var(--y-ink)" }}>
                   Description du poste
                 </h2>
               </div>
@@ -416,7 +401,7 @@ export default function OffreDetailPage({
                 dangerouslySetInnerHTML={{
                   __html: jobDetail.description || "",
                 }}
-                className="leading-relaxed whitespace-pre-line"
+                className="text-[15.5px] leading-relaxed [&_p]:mb-3 [&_p:last-child]:mb-0 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:mb-3 [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:mb-3 [&_li]:mb-1 [&_h1]:text-xl [&_h2]:text-lg [&_h3]:text-base [&_h1,&_h2,&_h3]:font-medium [&_h1,&_h2,&_h3]:tracking-[-0.02em] [&_h1,&_h2,&_h3]:mt-5 [&_h1,&_h2,&_h3]:mb-2 [&_h1,&_h2,&_h3]:text-[var(--y-ink)] [&_strong]:text-[var(--y-ink)] [&_a]:underline"
                 style={{ color: "var(--y-ink-2)" }}
               />
             </motion.div>
@@ -430,17 +415,16 @@ export default function OffreDetailPage({
               initial={{ opacity: 0, x: 20 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.5 }}
-              className="rounded-2xl p-6 sticky top-24"
+              className="rounded-3xl p-6 sticky top-24"
               style={{ background: "var(--y-bg-pure)", boxShadow: "var(--y-shadow-md)" }}
             >
               <button
-                className="w-full h-12 rounded-full font-medium text-base transition-transform hover:-translate-y-0.5 mb-3 cursor-pointer disabled:opacity-60 disabled:hover:translate-y-0"
+                className="w-full h-12 rounded-full font-medium text-[13px] font-mono uppercase tracking-[0.08em] transition-transform hover:-translate-y-0.5 mb-3 cursor-pointer disabled:opacity-60 disabled:hover:translate-y-0"
                 style={{
                   background: hasApplied(jobDetail?.id)
                     ? "var(--y-bg-soft)"
-                    : "linear-gradient(135deg, var(--y-primary), var(--y-primary-700))",
-                  color: hasApplied(jobDetail?.id) ? "var(--y-ink-3)" : "#fff",
-                  boxShadow: hasApplied(jobDetail?.id) ? "none" : "var(--y-shadow-violet)",
+                    : "var(--y-lime)",
+                  color: hasApplied(jobDetail?.id) ? "var(--y-ink-3)" : "var(--y-lime-ink)",
                 }}
                 onClick={handlePostulerModal}
                 disabled={hasApplied(jobDetail?.id)}
@@ -459,7 +443,7 @@ export default function OffreDetailPage({
                 <div className="flex items-center justify-between text-sm">
                   <span style={{ color: "var(--y-ink-3)" }}>Publié</span>
                   <span className="font-medium" style={{ color: "var(--y-ink)" }}>
-                    {new Date(jobDetail.createdAt).toLocaleDateString()}
+                    {new Date(jobDetail.createdAt).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}
                   </span>
                 </div>
                 {dueDateInfo && (
@@ -495,7 +479,7 @@ export default function OffreDetailPage({
               initial={{ opacity: 0, x: 20 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.5, delay: 0.1 }}
-              className="rounded-2xl p-6"
+              className="rounded-3xl p-6"
               style={{ background: "var(--y-bg-pure)", boxShadow: "var(--y-shadow-sm)" }}
             >
               {(() => {
@@ -578,74 +562,20 @@ export default function OffreDetailPage({
           className="mt-16"
         >
           <div className="flex items-center justify-between mb-8">
-            <h2 className="text-2xl md:text-3xl font-semibold tracking-[-0.02em]" style={{ color: "var(--y-ink)" }}>
+            <h2 className="text-2xl md:text-3xl font-medium tracking-[-0.04em]" style={{ color: "var(--y-ink)" }}>
               Offres similaires
             </h2>
             <Link
               href="/offres"
-              className="font-medium text-sm md:text-base flex items-center gap-1 hover:underline"
-              style={{ color: "var(--y-primary-700)" }}
+              className="h-10 px-4 rounded-full text-[11.5px] font-mono uppercase tracking-[0.08em] inline-flex items-center"
+              style={{ color: "var(--y-ink)", boxShadow: "inset 0 0 0 1px var(--y-line-2)" }}
             >
-              Voir toutes →
+              Toutes les offres
             </Link>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {similarJobs.map((job, index) => (
-              <motion.div
-                key={job.id}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.4, delay: index * 0.1 }}
-                viewport={{ once: true }}
-              >
-                <Link href={`/offres/${job.id}`} className="block h-full">
-                  <div
-                    className="rounded-2xl p-5 cursor-pointer h-full flex flex-col transition-transform hover:-translate-y-1"
-                    style={{ background: "var(--y-bg-pure)", boxShadow: "inset 0 0 0 1px var(--y-line)" }}
-                  >
-                    <div className="flex items-start gap-3 mb-4">
-                      {job.logo ? (
-                        <img
-                          src={job.logo}
-                          alt={job.company}
-                          className="w-12 h-12 rounded-xl object-cover shrink-0"
-                        />
-                      ) : (
-                        <div
-                          className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0"
-                          style={{ background: "var(--y-primary-50)", color: "var(--y-primary-700)" }}
-                        >
-                          <Briefcase className="w-6 h-6" />
-                        </div>
-                      )}
-                      <div className="flex-1 min-w-0">
-                        <h3 className="font-semibold text-base mb-1 line-clamp-2" style={{ color: "var(--y-ink)" }}>
-                          {job.title}
-                        </h3>
-                        <p className="text-sm" style={{ color: "var(--y-ink-3)" }}>{job.company}</p>
-                      </div>
-                    </div>
-                    <div className="space-y-2 mb-4">
-                      <div className="flex items-center gap-2 text-sm" style={{ color: "var(--y-ink-3)" }}>
-                        <MapPin className="w-4 h-4" />
-                        <span className="line-clamp-1">{job.location}</span>
-                      </div>
-                      <div className="flex items-center gap-2 text-sm" style={{ color: "var(--y-ink-3)" }}>
-                        <Briefcase className="w-4 h-4" />
-                        {job.type}
-                      </div>
-                    </div>
-                    <div className="flex items-center justify-between mt-auto pt-4" style={{ borderTop: "1px dashed var(--y-line-2)" }}>
-                      <span className="font-semibold text-sm" style={{ color: job.salary ? "var(--y-primary-700)" : "var(--y-ink-4)" }}>
-                        {job.salary ? `${job.salary} ${job.salaryCurrency}` : "Salaire à négocier"}
-                      </span>
-                      <span className="text-xs font-medium px-3 py-1 rounded-full" style={{ background: "var(--y-primary-50)", color: "var(--y-primary-700)" }}>
-                        Voir l&apos;offre
-                      </span>
-                    </div>
-                  </div>
-                </Link>
-              </motion.div>
+              <OffreCard key={job.id} offre={job as any} index={index} />
             ))}
           </div>
         </motion.div>
@@ -660,7 +590,7 @@ export default function OffreDetailPage({
           <motion.div
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="rounded-2xl p-6 max-w-md w-full"
+            className="rounded-3xl p-6 max-w-md w-full"
             style={{ background: "var(--y-bg-pure)", boxShadow: "var(--y-shadow-lg)" }}
             onClick={(e) => e.stopPropagation()}
           >
@@ -694,7 +624,7 @@ export default function OffreDetailPage({
             <button
               onClick={() => setShowShareModal(false)}
               className="w-full mt-4 h-11 rounded-full font-medium text-white transition-transform hover:-translate-y-0.5 cursor-pointer"
-              style={{ background: "linear-gradient(135deg, var(--y-primary), var(--y-primary-700))", boxShadow: "var(--y-shadow-violet)" }}
+              style={{ background: "var(--y-bg-ink)" }}
             >
               Fermer
             </button>
@@ -737,8 +667,8 @@ export default function OffreDetailPage({
               Annuler
             </AlertDialogCancel>
             <AlertDialogAction
-              className="text-white hover:opacity-90"
-              style={{ background: "linear-gradient(135deg, var(--y-primary), var(--y-primary-700))" }}
+              className="text-white hover:opacity-90 rounded-full"
+              style={{ background: "var(--y-bg-ink)" }}
               onClick={handlePostuler}
               disabled={createCandidature.isPending}
             >
@@ -772,8 +702,8 @@ export default function OffreDetailPage({
           <AlertDialogFooter>
             <AlertDialogCancel>Annuler</AlertDialogCancel>
             <AlertDialogAction
-              className="text-white hover:opacity-90"
-              style={{ background: "linear-gradient(135deg, var(--y-primary), var(--y-primary-700))" }}
+              className="text-white hover:opacity-90 rounded-full"
+              style={{ background: "var(--y-bg-ink)" }}
             // onClick={handleDocuments}
             >
               Ok

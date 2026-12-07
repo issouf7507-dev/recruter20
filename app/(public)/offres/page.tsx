@@ -1,21 +1,13 @@
 "use client";
-import { Search, MapPin, Filter } from "lucide-react";
+import { Search } from "lucide-react";
+import { PageHero, PillLink, SkyCTA, PillArrow, pillClass, pillStyle } from "@/components/public/ui";
 
 import { motion } from "framer-motion";
 import { useState, useMemo, useCallback, useEffect } from "react";
 import { useOffers } from "@/lib/hooks/use-offers";
-import { Card, CardContent } from "@/components/ui/card";
 import { OffreCard } from "@/components/public/OffreCard";
 import { OffrePreviewSheet } from "@/components/public/OffrePreviewSheet";
 
-import {
-  Select,
-  SelectItem,
-  SelectContent,
-  SelectValue,
-} from "@/components/ui/select";
-import { SelectTrigger } from "@/components/ui/select";
-import { Button } from "@/components/ui/button";
 import { IconChevronLeft, IconChevronRight } from "@tabler/icons-react";
 
 // Options de filtres basées sur le schéma JobOffer
@@ -27,26 +19,11 @@ const contractTypes = [
   { label: "Temps partiel", value: "temps-partiel" },
 ];
 
-const currencies = [
-  { label: "XOF (FCFA)", value: "XOF" },
-  { label: "EUR (€)", value: "EUR" },
-  { label: "USD ($)", value: "USD" },
-];
-
-const experienceLevels = [
-  { label: "Débutant (0-2 ans)", value: "0-2" },
-  { label: "Junior (2-4 ans)", value: "2-4" },
-  { label: "Confirmé (4-6 ans)", value: "4-6" },
-  { label: "Senior (6-10 ans)", value: "6-10" },
-  { label: "Expert (10+ ans)", value: "10+" },
-];
-
 export default function OffresPage() {
   // Récupérer les vraies offres depuis l'API
 
   const [searchQuery, setSearchQuery] = useState("");
   const [submittedSearch, setSubmittedSearch] = useState("");
-  const [showFilters, setShowFilters] = useState(false);
   const [previewOffer, setPreviewOffer] = useState<any | null>(null);
 
   const handleSearch = () => {
@@ -70,9 +47,8 @@ export default function OffresPage() {
   const [salaryMax, setSalaryMax] = useState<string>("");
   const [selectedCurrency, setSelectedCurrency] = useState<string>("Toutes");
   const [datePosted, setDatePosted] = useState<string>("N'importe quand");
-  const [savedJobs, setSavedJobs] = useState<number[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage, setItemsPerPage] = useState(10);
+  const [itemsPerPage] = useState(12);
 
   // Convertir les filtres UI en paramètres API
   const filterParams = useMemo(() => {
@@ -200,9 +176,12 @@ export default function OffresPage() {
         return {
           id: offer.id,
           title: offer.title,
+          salaryMin: offer.salaryMin ?? null,
+          salaryMax: offer.salaryMax ?? null,
+          createdAt: offer.createdAt,
           company: offer.company || "Entreprise",
           location: offer.location || "Non spécifié",
-          type: offer.type?.toUpperCase() || "CDI",
+          type: offer.type || "CDI",
           salary:
             offer.salaryMin && offer.salaryMax
               ? `${offer.salaryMin.toLocaleString()}-${offer.salaryMax.toLocaleString()}`
@@ -258,14 +237,6 @@ export default function OffresPage() {
     datePosted !== "N'importe quand" ||
     submittedSearch !== "";
 
-  const toggleSavedJob = (jobId: number) => {
-    if (savedJobs.includes(jobId)) {
-      setSavedJobs(savedJobs.filter((id) => id !== jobId));
-    } else {
-      setSavedJobs([...savedJobs, jobId]);
-    }
-  };
-
   // Réinitialiser la page à 1 quand les filtres changent
   useEffect(() => {
     setCurrentPage(1);
@@ -288,15 +259,6 @@ export default function OffresPage() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }, [currentPage]);
 
-  const handleFirstPage = useCallback(() => {
-    setCurrentPage(1);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  }, [currentPage]);
-
-  const handleLastPage = useCallback(() => {
-    setCurrentPage(pagination?.totalPages || 1);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  }, [currentPage, pagination?.totalPages]);
 
   // État de chargement initial
   if (isLoadingOffers) {
@@ -314,397 +276,150 @@ export default function OffresPage() {
 
   return (
     <div className="min-h-screen" style={{ background: "var(--y-bg)" }}>
-      {/* Hero Section — bloc violet cohérent avec la refonte */}
-      <div
-        className="relative overflow-hidden px-6 md:px-12 lg:px-20 pt-32 pb-16 md:pb-20"
-        style={{ background: "linear-gradient(155deg, #7c5cbf 0%, #5f47a0 55%, #4a3781 100%)" }}
+      {/* Hero — bandeau « ciel » */}
+      <PageHero
+        eyebrow="Offres d'emploi"
+        title="Trouvez votre emploi"
+        muted="idéal"
+        description="Parcourez nos dernières offres et postulez aux meilleures opportunités du moment."
+        compact
       >
-        <div className="yl-orb" style={{ width: 420, height: 420, top: -160, right: -120, background: "rgba(255,255,255,0.14)" }} />
-        <div className="yl-stripes absolute opacity-40" style={{ width: 140, height: 140, bottom: 24, left: 40, borderRadius: 20 }} />
-
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-          className="relative z-10 max-w-3xl mx-auto text-center"
+        <form
+          onSubmit={(e) => { e.preventDefault(); handleSearch(); }}
+          className="w-full max-w-2xl flex items-center gap-2 p-1.5 pl-4 rounded-full"
+          style={{ background: "#fff", boxShadow: "0 20px 40px -18px rgba(30,10,100,0.55)" }}
         >
-          <p className="text-sm font-semibold" style={{ color: "#e0d6ff" }}>Offres d&apos;emploi</p>
-          <h1 className="mt-3 text-4xl md:text-5xl lg:text-6xl font-semibold tracking-[-0.035em]" style={{ color: "#fff" }}>
-            Trouvez votre emploi idéal
-          </h1>
-          <p className="mt-5 text-base md:text-lg" style={{ color: "rgba(255,255,255,0.78)" }}>
-            Parcourez nos dernières offres et postulez aux meilleures opportunités du moment.
-          </p>
+          <Search className="w-[18px] h-[18px] shrink-0" style={{ color: "var(--y-ink-3)" }} />
+          <input
+            type="text"
+            placeholder="Rechercher un poste ou mot-clé"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="flex-1 h-11 bg-transparent outline-none text-sm min-w-0"
+            style={{ color: "var(--y-ink)" }}
+          />
+          <button type="submit" className={`${pillClass(true)} cursor-pointer`} style={pillStyle("lime")}>
+            <span className="hidden sm:inline">Rechercher</span>
+            <PillArrow variant="lime" />
+          </button>
+        </form>
+      </PageHero>
 
-          {/* Search Bar */}
-          <form
-            onSubmit={(e) => { e.preventDefault(); handleSearch(); }}
-            className="mt-8 max-w-2xl mx-auto flex flex-col sm:flex-row items-stretch gap-2 p-2 rounded-3xl sm:rounded-full"
-            style={{ background: "var(--y-bg-pure)", boxShadow: "var(--y-shadow-lg)" }}
-          >
-            <div className="flex-1 flex items-center gap-2 px-3">
-              <Search className="w-[18px] h-[18px] shrink-0" style={{ color: "var(--y-ink-3)" }} />
-              <input
-                type="text"
-                placeholder="Rechercher un poste ou mot-clé"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="flex-1 h-11 bg-transparent outline-none text-sm min-w-0"
-                style={{ color: "var(--y-ink)" }}
-              />
-            </div>
-            <button
-              type="submit"
-              className="h-11 px-6 rounded-full text-sm font-medium flex items-center justify-center gap-2 shrink-0 text-white transition-transform hover:-translate-y-0.5 cursor-pointer"
-              style={{ background: "linear-gradient(135deg, var(--y-primary) 0%, var(--y-primary-700) 100%)", boxShadow: "var(--y-shadow-violet)" }}
-            >
-              Rechercher
-            </button>
-          </form>
-        </motion.div>
-      </div>
-
-      {/* Main Content */}
-      <div className="container mx-auto px-4 py-6 md:py-8">
-        <div className="flex flex-col lg:flex-row gap-6 lg:gap-8">
-          {/* Sidebar Filters */}
-          <motion.div
-            initial={{ opacity: 0, x: -20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.5 }}
-            className={`${
-              showFilters ? "block" : "hidden"
-            } lg:block w-full lg:w-72 xl:w-80 bg-white rounded-xl p-4 sm:p-6 h-fit lg:sticky lg:top-24 shadow-sm`}
-          >
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="text-xl font-bold">Filtres</h2>
-              {hasActiveFilters && (
+      {/* Contenu : filtres en pastilles + grille d'offres */}
+      <div className="max-w-7xl mx-auto px-5 md:px-12 lg:px-8 py-10 md:py-14">
+        {/* Filtres */}
+        <div className="flex flex-col gap-3">
+          <div className="flex items-center gap-2 overflow-x-auto -mx-5 px-5 pb-1 sm:mx-0 sm:px-0 sm:flex-wrap sm:overflow-visible">
+            <span className="shrink-0 text-[11px] font-mono uppercase tracking-[0.16em] mr-1" style={{ color: "var(--y-ink-3)" }}>Contrat</span>
+            {contractTypes.map((type) => {
+              const active = selectedContractTypes.includes(type.value);
+              return (
                 <button
-                  onClick={clearAllFilters}
-                  className="text-sm text-[#7c5cbf] hover:underline"
+                  key={type.value}
+                  onClick={() => toggleFilter(selectedContractTypes, setSelectedContractTypes, type.value)}
+                  aria-pressed={active}
+                  className="shrink-0 h-9 px-4 rounded-full text-[13px] transition-colors"
+                  style={active ? { background: "var(--y-bg-ink)", color: "#fff" } : { background: "var(--y-bg-pure)", color: "var(--y-ink-2)", boxShadow: "inset 0 0 0 1px var(--y-line)" }}
                 >
-                  Tout effacer
+                  {type.label}
                 </button>
-              )}
-            </div>
-
-            {/* Date Posted */}
-            <div className="mb-6">
-              <h3 className="font-semibold mb-3 text-gray-800">
-                Date de publication
-              </h3>
-              <select
-                value={datePosted}
-                onChange={(e) => setDatePosted(e.target.value)}
-                className="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#a590ff] focus:border-transparent"
-              >
-                <option value="N'importe quand">N'importe quand</option>
-                <option value="Aujourd'hui">Aujourd'hui</option>
-                <option value="3 jours">3 jours</option>
-                <option value="1 semaine">1 semaine</option>
-                <option value="1 mois">1 mois</option>
-              </select>
-            </div>
-
-            {/* Job Type */}
-            <div className="mb-6">
-              <h3 className="font-semibold mb-3 text-gray-800">
-                Type de contrat
-              </h3>
-              <div className="space-y-2">
-                {contractTypes.map((type) => (
-                  <label
-                    key={type.value}
-                    className="flex items-center gap-2 cursor-pointer"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={selectedContractTypes.includes(type.value)}
-                      onChange={() =>
-                        toggleFilter(
-                          selectedContractTypes,
-                          setSelectedContractTypes,
-                          type.value,
-                        )
-                      }
-                      className="w-4 h-4 rounded accent-[#7c5cbf]"
-                    />
-                    <span className="text-gray-700">{type.label}</span>
-                  </label>
-                ))}
-              </div>
-            </div>
-
-            {/* Currency */}
-            <div className="mb-6">
-              <h3 className="font-semibold mb-3 text-gray-800">Devise</h3>
-              <select
-                value={selectedCurrency}
-                onChange={(e) => setSelectedCurrency(e.target.value)}
-                className="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#a590ff] focus:border-transparent"
-              >
-                <option value="Toutes">Toutes les devises</option>
-                {currencies.map((currency) => (
-                  <option key={currency.value} value={currency.value}>
-                    {currency.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </motion.div>
-
-          {/* Job List */}
-          <div className="flex-1 min-w-0">
-            {/* Mobile Filter Toggle */}
-            <div className="lg:hidden mb-4">
-              <button
-                onClick={() => setShowFilters(!showFilters)}
-                className="flex items-center gap-2 w-full bg-white rounded-lg shadow-sm px-4 py-3 font-semibold border border-gray-100"
-              >
-                <Filter className="w-5 h-5 text-[#a590ff]" />
-                <span>Filtres</span>
-                {hasActiveFilters && (
-                  <span className="bg-[#a590ff] text-white text-xs px-2 py-1 rounded-full ml-auto">
-                    Actifs
-                  </span>
-                )}
-              </button>
-            </div>
-
-            <div className="mb-4 sm:mb-6 flex items-center justify-between">
-              <p className="text-sm sm:text-base text-gray-600">
-                <span className="font-semibold text-gray-900">
-                  {pagination?.total || 0}
-                </span>{" "}
-                résultats
-              </p>
-            </div>
-
-            {/* Job Cards */}
-            <div className="space-y-4">
-              {!jobOffers || jobOffers.length === 0 ? (
-                <div className="text-center py-8 sm:py-12 bg-white rounded-xl p-6">
-                  <div className="w-16 h-16 sm:w-20 sm:h-20 mx-auto mb-4 bg-gray-100 rounded-full flex items-center justify-center">
-                    <Search className="w-8 h-8 sm:w-10 sm:h-10 text-gray-400" />
-                  </div>
-                  <p className="text-gray-600 text-base sm:text-lg font-medium">
-                    Aucune offre trouvée
-                  </p>
-                  <p className="text-gray-500 text-xs sm:text-sm mt-2 max-w-sm mx-auto">
-                    Essayez de modifier vos critères de recherche ou d'élargir
-                    votre zone géographique
-                  </p>
-                  {hasActiveFilters && (
-                    <button
-                      onClick={clearAllFilters}
-                      className="mt-4 text-[#a590ff] hover:underline text-sm font-medium"
-                    >
-                      Réinitialiser les filtres
-                    </button>
-                  )}
-                </div>
-              ) : (
-                <>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {jobOffers.map((job, index) => (
-                      <motion.div
-                        key={job.id}
-                        initial={{ opacity: 0, y: 20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.4, delay: index * 0.04 }}
-                      >
-                        <OffreCard offre={job} index={index} onPreview={setPreviewOffer} />
-                      </motion.div>
-                    ))}
-                  </div>
-
-                  <div>
-                    {pagination && pagination.totalPages > 1 && (
-                      <Card className="shadow-none mt-4">
-                        <CardContent className="p-3 sm:p-4 md:p-6">
-                          {/* Mobile pagination */}
-                          <div className="flex flex-col gap-4 sm:hidden">
-                            <div className="flex items-center justify-between">
-                              <span className="text-sm text-muted-foreground">
-                                Page {pagination.page} / {pagination.totalPages}
-                              </span>
-                              <div className="flex items-center gap-1">
-                                <span className="text-xs text-muted-foreground mr-1">
-                                  Afficher
-                                </span>
-                                <Select
-                                  value={itemsPerPage.toString()}
-                                  onValueChange={(value) => {
-                                    setItemsPerPage(parseInt(value));
-                                    setCurrentPage(1);
-                                  }}
-                                >
-                                  <SelectTrigger className="w-[60px] h-8 text-xs">
-                                    <SelectValue />
-                                  </SelectTrigger>
-                                  <SelectContent>
-                                    <SelectItem value="5">5</SelectItem>
-                                    <SelectItem value="10">10</SelectItem>
-                                    <SelectItem value="20">20</SelectItem>
-                                  </SelectContent>
-                                </Select>
-                              </div>
-                            </div>
-                            <div className="flex items-center justify-center gap-2">
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={handlePreviousPage}
-                                disabled={currentPage === 1}
-                                className="flex-1"
-                              >
-                                <IconChevronLeft className="h-4 w-4 mr-1" />
-                                Préc.
-                              </Button>
-                              <span className="px-3 py-1 text-sm font-medium bg-[#a590ff] text-white rounded">
-                                {pagination.page}
-                              </span>
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={handleNextPage}
-                                disabled={
-                                  currentPage === pagination.totalPages ||
-                                  !pagination.totalPages
-                                }
-                                className="flex-1"
-                              >
-                                Suiv.
-                                <IconChevronRight className="h-4 w-4 ml-1" />
-                              </Button>
-                            </div>
-                          </div>
-
-                          {/* Desktop pagination */}
-                          <div className="hidden sm:flex flex-col md:flex-row items-center justify-between gap-4">
-                            <div className="flex items-center gap-2">
-                              <span className="text-sm text-muted-foreground">
-                                Afficher
-                              </span>
-                              <Select
-                                value={itemsPerPage.toString()}
-                                onValueChange={(value) => {
-                                  setItemsPerPage(parseInt(value));
-                                  setCurrentPage(1);
-                                }}
-                              >
-                                <SelectTrigger className="w-[70px]">
-                                  <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  <SelectItem value="5">5</SelectItem>
-                                  <SelectItem value="10">10</SelectItem>
-                                  <SelectItem value="20">20</SelectItem>
-                                  <SelectItem value="50">50</SelectItem>
-                                </SelectContent>
-                              </Select>
-                              <span className="text-sm text-muted-foreground">
-                                par page
-                              </span>
-                            </div>
-
-                            <div className="flex items-center gap-2 flex-wrap justify-center">
-                              <span className="text-sm text-muted-foreground">
-                                Page {pagination.page} sur{" "}
-                                {pagination.totalPages}
-                              </span>
-                              <div className="flex items-center gap-1 sm:gap-2">
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={handleFirstPage}
-                                  disabled={currentPage === 1}
-                                  className="hidden md:flex"
-                                >
-                                  <IconChevronLeft className="h-4 w-4 mr-1" />
-                                  Première
-                                </Button>
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={handlePreviousPage}
-                                  disabled={currentPage === 1}
-                                >
-                                  <IconChevronLeft className="h-4 w-4" />
-                                </Button>
-
-                                <span className="px-3 sm:px-4 py-2 text-sm font-medium bg-[#a590ff] text-white rounded">
-                                  {pagination.page}
-                                </span>
-
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={handleNextPage}
-                                  disabled={
-                                    currentPage === pagination.totalPages ||
-                                    !pagination.totalPages
-                                  }
-                                >
-                                  <IconChevronRight className="h-4 w-4" />
-                                </Button>
-
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={handleLastPage}
-                                  disabled={
-                                    currentPage === pagination.totalPages ||
-                                    !pagination.totalPages
-                                  }
-                                  className="hidden md:flex"
-                                >
-                                  Dernière
-                                  <IconChevronRight className="h-4 w-4 ml-1" />
-                                </Button>
-                              </div>
-                            </div>
-                          </div>
-                        </CardContent>
-                      </Card>
-                    )}
-                  </div>
-                </>
-              )}
-            </div>
+              );
+            })}
+          </div>
+          <div className="flex items-center gap-2 overflow-x-auto -mx-5 px-5 pb-1 sm:mx-0 sm:px-0 sm:flex-wrap sm:overflow-visible">
+            <span className="shrink-0 text-[11px] font-mono uppercase tracking-[0.16em] mr-1" style={{ color: "var(--y-ink-3)" }}>Publiée</span>
+            {["N'importe quand", "Aujourd'hui", "3 jours", "1 semaine", "1 mois"].map((d) => {
+              const active = datePosted === d;
+              return (
+                <button
+                  key={d}
+                  onClick={() => setDatePosted(d)}
+                  aria-pressed={active}
+                  className="shrink-0 h-9 px-4 rounded-full text-[13px] transition-colors"
+                  style={active ? { background: "var(--y-bg-ink)", color: "#fff" } : { background: "var(--y-bg-pure)", color: "var(--y-ink-2)", boxShadow: "inset 0 0 0 1px var(--y-line)" }}
+                >
+                  {d === "N'importe quand" ? "Toutes" : d === "Aujourd'hui" ? d : `Moins de ${d}`}
+                </button>
+              );
+            })}
           </div>
         </div>
+
+        <div className="mt-8 mb-5 flex items-center justify-between gap-3" style={{ borderTop: "1px solid var(--y-line)", paddingTop: 20 }}>
+          <p className="text-[15px]" style={{ color: "var(--y-ink-2)" }}>
+            <span className="font-medium" style={{ color: "var(--y-ink)" }}>{pagination?.total || 0}</span>{" "}
+            offre{(pagination?.total || 0) > 1 ? "s" : ""}
+            {submittedSearch && <> pour « <b style={{ color: "var(--y-ink)" }}>{submittedSearch}</b> »</>}
+          </p>
+          {hasActiveFilters && (
+            <button onClick={clearAllFilters} className="text-[11.5px] font-mono uppercase tracking-[0.08em] hover:underline" style={{ color: "var(--y-ink-2)" }}>
+              Effacer les filtres
+            </button>
+          )}
+        </div>
+
+        {/* Offres */}
+        {!jobOffers || jobOffers.length === 0 ? (
+          <div className="rounded-[28px] py-16 px-6 text-center" style={{ background: "var(--y-bg-soft)" }}>
+            <span className="w-14 h-14 mx-auto rounded-full flex items-center justify-center" style={{ background: "var(--y-bg-pure)", color: "var(--y-ink-3)" }}>
+              <Search className="w-6 h-6" />
+            </span>
+            <p className="mt-4 text-[16px] font-medium" style={{ color: "var(--y-ink)" }}>Aucune offre ne correspond</p>
+            <p className="mt-1 text-[14px]" style={{ color: "var(--y-ink-3)" }}>Essayez un autre mot-clé ou élargissez vos filtres.</p>
+            {hasActiveFilters && (
+              <button onClick={clearAllFilters} className="mt-5 h-10 px-5 rounded-full text-[11.5px] font-mono uppercase tracking-[0.08em]" style={{ background: "var(--y-bg-ink)", color: "#fff" }}>
+                Réinitialiser les filtres
+              </button>
+            )}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            {jobOffers.map((job, index) => (
+              <motion.div
+                key={job.id}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.4, delay: index * 0.04 }}
+              >
+                <OffreCard offre={job} index={index} onPreview={setPreviewOffer} />
+              </motion.div>
+            ))}
+          </div>
+        )}
+
+        {/* Pagination */}
+        {pagination && pagination.totalPages > 1 && (
+          <div className="mt-10 flex items-center justify-center gap-2">
+            <button onClick={handlePreviousPage} disabled={currentPage === 1} aria-label="Page précédente" className="w-11 h-11 rounded-full flex items-center justify-center disabled:opacity-30" style={{ boxShadow: "inset 0 0 0 1px var(--y-line-2)", color: "var(--y-ink)" }}>
+              <IconChevronLeft className="h-4 w-4" />
+            </button>
+            {Array.from({ length: pagination.totalPages }, (_, i) => i + 1).map((n) => (
+              <button
+                key={n}
+                onClick={() => setCurrentPage(n)}
+                className="w-11 h-11 rounded-full text-[14px] tabular-nums"
+                style={n === currentPage ? { background: "var(--y-bg-ink)", color: "#fff" } : { color: "var(--y-ink-2)" }}
+              >
+                {n}
+              </button>
+            ))}
+            <button onClick={handleNextPage} disabled={currentPage === pagination.totalPages} aria-label="Page suivante" className="w-11 h-11 rounded-full flex items-center justify-center disabled:opacity-30" style={{ boxShadow: "inset 0 0 0 1px var(--y-line-2)", color: "var(--y-ink)" }}>
+              <IconChevronRight className="h-4 w-4" />
+            </button>
+          </div>
+        )}
       </div>
 
-      {/* CTA Section — bande violette cohérente */}
-      <div className="mt-16 md:mt-24 px-6 md:px-12 lg:px-20">
-        <div
-          className="relative overflow-hidden max-w-7xl mx-auto rounded-[32px] px-8 md:px-14 py-14 md:py-16 text-center"
-          style={{ background: "linear-gradient(135deg, #7c5cbf 0%, #4a3781 100%)" }}
-        >
-          <div className="yl-orb" style={{ width: 360, height: 360, top: -140, left: -100, background: "rgba(255,255,255,0.12)" }} />
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
-            viewport={{ once: true }}
-            className="relative z-10"
-          >
-            <h2 className="text-2xl sm:text-3xl md:text-4xl font-semibold tracking-[-0.02em] px-2" style={{ color: "#fff" }}>
-              Vous ne trouvez pas ce que vous cherchez ?
-            </h2>
-            <p className="mt-4 text-sm sm:text-base md:text-lg max-w-xl mx-auto px-4" style={{ color: "rgba(255,255,255,0.78)" }}>
-              Créez une alerte emploi et recevez les nouvelles offres directement par email.
-            </p>
-            <button
-              className="mt-8 h-12 px-6 rounded-full font-medium text-sm md:text-base transition-transform hover:-translate-y-0.5 cursor-pointer"
-              style={{ background: "#fff", color: "var(--y-primary-700)", boxShadow: "var(--y-shadow-lg)" }}
-            >
-              Créer une alerte emploi
-            </button>
-          </motion.div>
-        </div>
-      </div>
+      {/* CTA — alerte emploi */}
+      <SkyCTA
+        className="mt-16 md:mt-24"
+        eyebrow="Alertes emploi"
+        title="Vous ne trouvez pas"
+        muted="ce que vous cherchez ?"
+        description="Créez votre compte candidat et recevez les nouvelles offres directement par email."
+      >
+        <PillLink href="/auth/candidat/register" variant="lime">Créer une alerte emploi</PillLink>
+      </SkyCTA>
 
       {/* Aperçu rapide d'une offre (sheet) */}
       <OffrePreviewSheet offre={previewOffer} onClose={() => setPreviewOffer(null)} />

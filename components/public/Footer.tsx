@@ -34,24 +34,13 @@ const COL_NAV = [
 ];
 
 const Footer = () => (
+  <div className="p-2 md:p-3 pt-16 md:pt-24" style={{ background: "var(--y-bg)" }}>
   <footer
-    className="relative overflow-hidden"
+    className="relative overflow-hidden rounded-[24px] md:rounded-[32px]"
     style={{ background: "var(--y-bg-ink)" }}
   >
-    {/* Guillemet géant décoratif — inspiré du modèle */}
-    <div
-      aria-hidden="true"
-      className="pointer-events-none absolute select-none font-serif"
-      style={{
-        bottom: -80,
-        right: 24,
-        fontSize: 340,
-        lineHeight: 1,
-        color: "rgba(165,144,255,0.06)",
-      }}
-    >
-      &rdquo;
-    </div>
+    {/* Orb violet décoratif */}
+    <div className="yl-orb" style={{ width: 460, height: 460, top: -200, right: -140, background: "rgba(140,116,255,0.28)" }} />
 
     <div className="relative z-10 max-w-7xl mx-auto px-6 md:px-12 pt-16 pb-8">
       {/* Top : marque + newsletter */}
@@ -62,11 +51,12 @@ const Footer = () => (
         <div className="max-w-sm">
           <Link href="/">
             <Image
-              src="/img/icon2.png"
+              src="/img/icon1.png"
               alt="Ylsix"
               width={90}
               height={36}
               className="h-8 w-auto"
+              style={{ width: "auto", filter: "brightness(0) invert(1)" }}
             />
           </Link>
           <p
@@ -97,22 +87,22 @@ const Footer = () => (
         <div className="w-full lg:w-80 shrink-0">
           <p
             className="text-[11px] font-mono uppercase tracking-widest mb-2"
-            style={{ color: "var(--y-primary)" }}
+            style={{ color: "var(--y-lime)" }}
           >
             Newsletter
           </p>
           <p
-            className="text-lg font-semibold leading-snug"
-            style={{ color: "#fff", letterSpacing: "-0.015em" }}
+            className="text-2xl font-medium leading-tight"
+            style={{ color: "#fff", letterSpacing: "-0.03em" }}
           >
             Les meilleures offres,
             <br />
             chaque lundi matin.
           </p>
           <div
-            className="mt-4 flex items-center gap-2 px-3.5 rounded-xl"
+            className="mt-5 flex items-center gap-2 pl-4 pr-1.5 rounded-full"
             style={{
-              height: 44,
+              height: 48,
               boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.16)",
               background: "rgba(255,255,255,0.04)",
             }}
@@ -123,11 +113,8 @@ const Footer = () => (
               style={{ color: "#fff" }}
             />
             <button
-              className="h-8 px-3 rounded-lg text-xs font-medium text-white shrink-0"
-              style={{
-                background:
-                  "linear-gradient(135deg, var(--y-primary), var(--y-primary-700))",
-              }}
+              className="h-9 px-4 rounded-full text-[11px] font-mono uppercase tracking-[0.08em] font-medium shrink-0"
+              style={{ background: "var(--y-lime)", color: "var(--y-lime-ink)" }}
             >
               S&apos;abonner
             </button>
@@ -146,7 +133,7 @@ const Footer = () => (
         {COL_NAV.map(({ title, links }) => (
           <div key={title}>
             <p
-              className="text-[11px] font-semibold uppercase tracking-widest mb-3.5"
+              className="text-[11px] font-mono uppercase tracking-[0.18em] mb-4"
               style={{ color: "rgba(255,255,255,0.5)" }}
             >
               {title}
@@ -172,7 +159,7 @@ const Footer = () => (
       <div className="mt-10">
         <a
           href="#"
-          className="inline-flex items-center gap-2 h-10 px-4 rounded-full text-xs font-medium transition-colors hover:bg-white/10"
+          className="inline-flex items-center gap-2 h-10 px-4 rounded-full text-[11px] font-mono uppercase tracking-[0.08em] transition-colors hover:bg-white/10"
           style={{
             background: "rgba(255,255,255,0.06)",
             boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.12)",
@@ -209,7 +196,18 @@ const Footer = () => (
         </div>
       </div>
     </div>
+
+    {/* Wordmark géant en bas — signature visuelle */}
+    <div aria-hidden="true" className="relative z-0 select-none pointer-events-none px-4 -mb-[3vw] overflow-hidden">
+      <div
+        className="text-center font-semibold leading-[0.8] tracking-[-0.06em]"
+        style={{ fontSize: "clamp(96px, 24vw, 360px)", background: "linear-gradient(180deg, rgba(165,144,255,0.35) 0%, rgba(165,144,255,0) 85%)", WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent" }}
+      >
+        Ylsix
+      </div>
+    </div>
   </footer>
+  </div>
 );
 
 export default Footer;
