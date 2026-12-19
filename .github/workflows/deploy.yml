@@ -3,7 +3,7 @@ name: Deploy to VPS (Production)
 on:
   push:
     branches:
-      - dev-issoufs
+      - dev-issouf
   workflow_dispatch:
 
 jobs:
@@ -52,12 +52,12 @@ jobs:
           username: issouf
           key: ${{ secrets.VPS_SSH_KEY }}
           passphrase: ${{ secrets.VPS_SSH_PASSPHRASE }}
-          port: 22
+          port: 2222
           script: |
             set -e
             export PATH="/usr/bin:/usr/local/bin:$PATH"
             export CI=true
-            APP_DIR="/home/issouf/apps/recruter20"
+            APP_DIR="/var/www/app/recruter20"
             mkdir -p $APP_DIR
             cd $APP_DIR
 
@@ -92,7 +92,7 @@ jobs:
 
             # Exécuter les migrations de base de données
             echo "🔄 Exécution des migrations Prisma..."
-            pnpm prisma migrate deploy || echo "⚠️  Aucune migration à appliquer"
+            pnpm prisma migrate deploy
 
             # Build (VPS)
             echo "🏗️  Construction de l'application Next.js..."
