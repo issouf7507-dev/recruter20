@@ -15,6 +15,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Upload, Download, Trash2, Plus, Eye, Star } from "lucide-react";
 import { IconFileTypePdf, IconFileTypeDocx, IconPaperclip } from "@tabler/icons-react";
 import { useEdgeStore } from "@/lib/edgestore";
+import { uploadDocument } from "@/lib/upload-document";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
@@ -67,20 +68,12 @@ export function DocumentsSection({ candidatId }: DocumentsSectionProps) {
     if (!candidatId) return;
     setUploading(true);
     try {
-      const res = await edgestore.publicFiles.upload({ file });
-      const response = await fetch("/api/upload", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ candidatId, fileName: file.name, fileUrl: res.url, fileType: file.type, fileSize: file.size, documentType }),
-      });
-      if (response.ok) {
-        qc.invalidateQueries({ queryKey: ["documents", candidatId] });
-        toast.success("Document téléchargé avec succès");
-      } else {
-        toast.error("Impossible de télécharger le document");
-      }
-    } catch {
-      toast.error("Une erreur est survenue lors du téléchargement");
+      await uploadDocument(file, candidatId, documentType);
+      qc.invalidateQueries({ queryKey: ["documents", candidatId] });
+      qc.invalidateQueries({ queryKey: ["candidat-cv", candidatId] });
+      toast.success("Document téléchargé avec succès");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Une erreur est survenue lors du téléchargement");
     } finally {
       setUploading(false);
     }
@@ -90,8 +83,12 @@ export function DocumentsSection({ candidatId }: DocumentsSectionProps) {
     try {
       const response = await fetch(`/api/documents/${id}`, { method: "DELETE" });
       if (response.ok) {
-        try { await edgestore.publicFiles.delete({ url: fileUrl }); } catch {}
+        // Anciens documents encore hébergés chez EdgeStore
+        if (fileUrl.startsWith("http")) {
+          try { await edgestore.publicFiles.delete({ url: fileUrl }); } catch {}
+        }
         qc.invalidateQueries({ queryKey: ["documents", candidatId] });
+        qc.invalidateQueries({ queryKey: ["candidat-cv", candidatId] });
         toast.success("Document supprimé");
       } else {
         toast.error("Impossible de supprimer le document");

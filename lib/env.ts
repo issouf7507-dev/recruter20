@@ -36,6 +36,10 @@ const envSchema = z.object({
     .string()
     .min(1, "EDGE_STORE_SECRET_KEY est requis"),
 
+  // Stockage privé des CV : chemin absolu, hors du dossier de l'app.
+  // Requis en production (vérifié à l'usage) ; `.storage/` par défaut en local.
+  PRIVATE_STORAGE_DIR: z.string().startsWith("/").optional(),
+
   // LinkedIn OAuth
   LINKEDIN_CLIENT_ID: z.string().min(1, "LINKEDIN_CLIENT_ID est requis"),
   LINKEDIN_CLIENT_SECRET: z

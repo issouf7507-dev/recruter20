@@ -43,6 +43,9 @@ next-env.d.ts
 /app/generated/prisma
 /md
 
+# documents privés des candidats (stockage local)
+/.storage/
+
 # logs
 logs/
 

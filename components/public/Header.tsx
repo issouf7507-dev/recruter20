@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { useQueryClient } from "@tanstack/react-query";
-import { useEdgeStore } from "@/lib/edgestore";
+import { uploadDocument } from "@/lib/upload-document";
 import { toast } from "sonner";
 
 const NAV_LINKS = [
@@ -36,7 +36,6 @@ const Header = () => {
   const router = useRouter();
   const pathname = usePathname();
   const { candidat, handleSignOut } = useCandidat();
-  const { edgestore } = useEdgeStore();
   const queryClient = useQueryClient();
 
   // Sur l'accueil, le header est transparent par-dessus le hero violet
@@ -61,29 +60,12 @@ const Header = () => {
     if (!candidat?.id) return;
     setUploading(true);
     try {
-      const res = await edgestore.publicFiles.upload({ file });
-      const response = await fetch(`/api/upload`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          candidatId: candidat.id,
-          fileName: file.name,
-          fileUrl: res.url,
-          fileType: file.type,
-          fileSize: file.size,
-          documentType: "cv",
-        }),
-      });
-      if (response.ok) {
-        queryClient.invalidateQueries({ queryKey: ["documents", candidat.id] });
-        toast.success("CV enregistré.");
-        setCvSheet(false);
-      } else {
-        const err = await response.json();
-        toast.error(err.error || "Erreur lors de l'upload");
-      }
-    } catch {
-      toast.error("Une erreur est survenue");
+      await uploadDocument(file, candidat.id, "cv");
+      queryClient.invalidateQueries({ queryKey: ["documents", candidat.id] });
+      toast.success("CV enregistré.");
+      setCvSheet(false);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Une erreur est survenue");
     } finally {
       setUploading(false);
     }

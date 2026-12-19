@@ -36,6 +36,11 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      {
+        // Aperçu PDF dans une iframe de l'app (sinon bloqué par DENY)
+        source: "/api/documents/:id/file",
+        headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }],
+      },
     ];
   },
 };

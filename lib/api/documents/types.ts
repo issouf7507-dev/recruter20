@@ -13,6 +13,7 @@ export interface Document {
 }
 
 export interface CreateDocumentData {
+  id: string;
   fileName: string;
   fileUrl: string;
   fileType: string;
