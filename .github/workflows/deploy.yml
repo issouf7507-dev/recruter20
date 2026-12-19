@@ -9,6 +9,21 @@ on:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    # Valeurs FACTICES : ce build vérifie seulement que le code compile avant de
+    # toucher au VPS, qui refait le sien avec son propre .env.
+    env:
+      DATABASE_URL: mysql://ci:ci@localhost:3306/ci
+      BETTER_AUTH_SECRET: ci-placeholder-ci-placeholder-ci-placeholder
+      NEXT_PUBLIC_APP_URL: https://ci.example.com
+      BREVO_API_KEY: xkeysib-ci-placeholder
+      GENIUSPAY_API_KEY: ci-placeholder
+      GENIUSPAY_API_SECRET: ci-placeholder
+      GENIUSPAY_WEBHOOK_SECRET: ci-placeholder
+      EDGE_STORE_ACCESS_KEY: ci-placeholder
+      EDGE_STORE_SECRET_KEY: ci-placeholder
+      LINKEDIN_CLIENT_ID: ci-placeholder
+      LINKEDIN_CLIENT_SECRET: ci-placeholder
+      LINKEDIN_REDIRECT_URI: https://ci.example.com/linkedin
 
     steps:
       # 1️⃣ Checkoutsssss
@@ -40,8 +55,6 @@ jobs:
       - name: Build application
         env:
           NODE_ENV: production
-          NEXT_PUBLIC_APP_URL: ${{ secrets.NEXT_PUBLIC_APP_URL }}
-          BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
         run: pnpm build
 
       # 7️⃣ Déploiement SSH
