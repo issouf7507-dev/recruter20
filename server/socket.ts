@@ -1,13 +1,20 @@
-import "dotenv/config";
+import { config } from "dotenv";
 import { Server as SocketIOServer } from "socket.io";
 import { createServer } from "http";
+import { createSocketToken, verifySocketToken } from "./socket-token";
+
+// Mêmes fichiers et même priorité que Next.js : les deux processus doivent
+// partager le secret qui signe les jetons.
+const mode = process.env.NODE_ENV === "production" ? "production" : "development";
+config({ path: [`.env.${mode}.local`, ".env.local", `.env.${mode}`, ".env"], quiet: true });
+
+// Échoue au démarrage, avec un message clair, si le secret est absent
+createSocketToken({ kind: "internal" });
 
 const PORT = parseInt(process.env.SOCKET_PORT || "3001", 10);
 
-// Créer un serveur HTTP
 const httpServer = createServer();
 
-// Créer le serveur Socket.IO
 const io = new SocketIOServer(httpServer, {
   cors: {
     origin: process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000",
@@ -17,7 +24,6 @@ const io = new SocketIOServer(httpServer, {
   transports: ["websocket", "polling"],
 });
 
-// Types pour les événements
 interface MessageData {
   id: string;
   conversationId: string;
@@ -29,114 +35,93 @@ interface MessageData {
   updatedAt: string;
 }
 
-interface JoinRoomData {
-  conversationId: string;
+/** Identité de l'utilisateur dans une conversation, issue du jeton vérifié. */
+interface Membership {
   userId: string;
   userType: "CANDIDAT" | "RECRUTEUR";
 }
 
-interface TypingData {
-  conversationId: string;
-  userId: string;
-  userType: "CANDIDAT" | "RECRUTEUR";
-  isTyping: boolean;
-}
+const room = (conversationId: string) => `conversation:${conversationId}`;
 
-// Map pour stocker les utilisateurs connectés par conversation
-const connectedUsers = new Map<string, Set<string>>();
+// Aucune connexion sans jeton signé par Next.js
+io.use((socket, next) => {
+  const identity = verifySocketToken(socket.handshake.auth?.token);
+  if (!identity || identity.kind === "conversation") {
+    return next(new Error("Non autorisé"));
+  }
+  socket.data.identity = identity;
+  next();
+});
 
 io.on("connection", (socket) => {
-  console.log(`🔌 Client connecté: ${socket.id}`);
+  const identity = socket.data.identity;
 
-  // Rejoindre une conversation (room)
-  socket.on("join_conversation", (data: JoinRoomData) => {
-    const { conversationId, userId, userType } = data;
-
-    // Rejoindre la room de la conversation
-    socket.join(`conversation:${conversationId}`);
-
-    // Stocker l'utilisateur dans la map
-    if (!connectedUsers.has(conversationId)) {
-      connectedUsers.set(conversationId, new Set());
-    }
-    connectedUsers.get(conversationId)?.add(socket.id);
-
-    console.log(
-      `👤 ${userType} ${userId} a rejoint la conversation ${conversationId}`
-    );
-
-    // Notifier les autres membres de la conversation
-    socket.to(`conversation:${conversationId}`).emit("user_joined", {
-      conversationId,
-      userId,
-      userType,
-    });
-  });
-
-  // Quitter une conversation
-  socket.on("leave_conversation", (data: { conversationId: string }) => {
-    const { conversationId } = data;
-    socket.leave(`conversation:${conversationId}`);
-    connectedUsers.get(conversationId)?.delete(socket.id);
-    console.log(
-      `👋 Client ${socket.id} a quitté la conversation ${conversationId}`
-    );
-  });
-
-  // Nouveau message
-  socket.on("send_message", (message: MessageData) => {
-    console.log(
-      `📨 Nouveau message dans la conversation ${message.conversationId}`
-    );
-
-    // Émettre le message à tous les membres de la conversation (y compris l'expéditeur)
-    io.to(`conversation:${message.conversationId}`).emit(
-      "new_message",
-      message
-    );
-
-    // Émettre aussi une mise à jour de la liste des conversations
-    io.emit("conversation_updated", {
-      conversationId: message.conversationId,
-      lastMessage: message,
-    });
-  });
-
-  // Indicateur de saisie
-  socket.on("typing", (data: TypingData) => {
-    socket.to(`conversation:${data.conversationId}`).emit("user_typing", data);
-  });
-
-  // Message lu
-  socket.on(
-    "message_read",
-    (data: { conversationId: string; messageId: string; readerId: string }) => {
-      socket
-        .to(`conversation:${data.conversationId}`)
-        .emit("message_was_read", data);
-    }
-  );
-
-  // Déconnexion
-  socket.on("disconnect", () => {
-    console.log(`🔌 Client déconnecté: ${socket.id}`);
-
-    // Nettoyer les references de l'utilisateur dans toutes les conversations
-    connectedUsers.forEach((users, conversationId) => {
-      if (users.has(socket.id)) {
-        users.delete(socket.id);
-        socket.to(`conversation:${conversationId}`).emit("user_left", {
-          socketId: socket.id,
+  // ── API Next.js : seule source des messages (déjà vérifiés et enregistrés) ──
+  if (identity.kind === "internal") {
+    socket.on(
+      "send_message",
+      (data: { message: MessageData; candidatId: string; recruteurId: string }) => {
+        // Uniquement les deux participants, sur tous leurs onglets ouverts
+        const participants = [
+          `candidat:${data.candidatId}`,
+          `recruteur:${data.recruteurId}`,
+        ];
+        io.to(participants).emit("new_message", data.message);
+        io.to(participants).emit("conversation_updated", {
+          conversationId: data.message.conversationId,
+          lastMessage: data.message,
         });
-      }
+      },
+    );
+    return;
+  }
+
+  // ── Utilisateurs ──
+  if (identity.candidatId) socket.join(`candidat:${identity.candidatId}`);
+  if (identity.recruteurId) socket.join(`recruteur:${identity.recruteurId}`);
+
+  const memberships = new Map<string, Membership>();
+
+  socket.on("join_conversation", (data?: { token?: string }) => {
+    const access = verifySocketToken(data?.token);
+    if (access?.kind !== "conversation" || access.userId !== identity.userId) return;
+
+    memberships.set(access.conversationId, {
+      userId: access.senderId,
+      userType: access.senderType,
+    });
+    socket.join(room(access.conversationId));
+  });
+
+  socket.on("leave_conversation", (data?: { conversationId?: string }) => {
+    if (!data?.conversationId) return;
+    memberships.delete(data.conversationId);
+    socket.leave(room(data.conversationId));
+  });
+
+  socket.on("typing", (data?: { conversationId?: string; isTyping?: boolean }) => {
+    const member = data?.conversationId && memberships.get(data.conversationId);
+    if (!data?.conversationId || !member) return;
+    socket.to(room(data.conversationId)).emit("user_typing", {
+      conversationId: data.conversationId,
+      isTyping: !!data.isTyping,
+      ...member,
+    });
+  });
+
+  socket.on("message_read", (data?: { conversationId?: string; messageId?: string }) => {
+    const member = data?.conversationId && memberships.get(data.conversationId);
+    if (!data?.conversationId || !member) return;
+    socket.to(room(data.conversationId)).emit("message_was_read", {
+      conversationId: data.conversationId,
+      messageId: data.messageId,
+      readerId: member.userId,
     });
   });
 });
 
-// Démarrer le serveur
 httpServer.listen(PORT, () => {
   console.log(`🚀 Serveur Socket.IO démarré sur le port ${PORT}`);
 });
 
-// Exporter le serveur io pour pouvoir émettre des messages depuis l'API
 export { io, httpServer };

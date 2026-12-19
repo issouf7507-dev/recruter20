@@ -97,9 +97,7 @@ export class RecruteurRepository {
         data: {
           name: `${data.firstName} ${data.lastName}`,
         },
-        include: {
-          recruteur: true,
-        },
+        select: { id: true, name: true, email: true, image: true },
       });
 
       return { recruteur, user };

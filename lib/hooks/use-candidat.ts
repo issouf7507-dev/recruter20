@@ -9,7 +9,7 @@ export function useCandidat() {
 
   const getCandidatF = async () => {
     if (session?.user?.id) {
-      const c = await getCandidat(session?.user?.id);
+      const c = await getCandidat();
       setCandidat(c || null);
     }
     return null;

@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { useSession } from "@/lib/auth-client";
 import { getCandidat } from "@/lib/actions/getCandidat";
-import { useEdgeStore } from "@/lib/edgestore";
+import { uploadDocument } from "@/lib/upload-document";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   Dialog,
@@ -18,7 +18,6 @@ import { toast } from "sonner";
 
 export function CvRequiredModal() {
   const { data: session } = useSession();
-  const { edgestore } = useEdgeStore();
   const queryClient = useQueryClient();
   const [candidat, setCandidat] = useState<{ id: string } | null>(null);
   const [documents, setDocuments] = useState<{ documentType: string }[]>([]);
@@ -39,7 +38,7 @@ export function CvRequiredModal() {
     let cancelled = false;
     (async () => {
       try {
-        const c = await getCandidat(session.user!.id);
+        const c = await getCandidat();
         if (cancelled) return;
         setCandidat(c ?? null);
         if (!c?.id) {
@@ -80,34 +79,16 @@ export function CvRequiredModal() {
     if (!candidat?.id) return;
     setUploading(true);
     try {
-      const res = await edgestore.publicFiles.upload({ file });
-      const response = await fetch(`/api/upload`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          candidatId: candidat.id,
-          fileName: file.name,
-          fileUrl: res.url,
-          fileType: file.type,
-          fileSize: file.size,
-          documentType: "cv",
-        }),
-      });
-      if (response.ok) {
-        queryClient.invalidateQueries({ queryKey: ["documents", candidat.id] });
-        const resDocs = await fetch(`/api/candidats/${candidat.id}/documents`);
-        const dataDocs = await resDocs.json();
-        const newDocs = dataDocs.success ? dataDocs.data : [];
-        setDocuments(newDocs);
-        toast.success("CV enregistré. Vous pouvez continuer.");
-        setShowModal(false);
-      } else {
-        const err = await response.json();
-        toast.error(err.error || "Erreur lors de l'upload du CV");
-      }
+      await uploadDocument(file, candidat.id, "cv");
+      queryClient.invalidateQueries({ queryKey: ["documents", candidat.id] });
+      const resDocs = await fetch(`/api/candidats/${candidat.id}/documents`);
+      const dataDocs = await resDocs.json();
+      setDocuments(dataDocs.success ? dataDocs.data : []);
+      toast.success("CV enregistré. Vous pouvez continuer.");
+      setShowModal(false);
     } catch (e) {
       console.error(e);
-      toast.error("Une erreur est survenue lors du téléchargement du CV");
+      toast.error(e instanceof Error ? e.message : "Erreur lors de l'envoi du CV");
     } finally {
       setUploading(false);
     }

@@ -95,7 +95,6 @@ export function MessagesSection({ candidatId }: MessagesSectionProps) {
     isTyping,
     handleTypingStart,
     handleTypingStop,
-    sendMessage,
   } = useSocket({
     conversationId: selectedConversation?.id,
     userId: candidatId,

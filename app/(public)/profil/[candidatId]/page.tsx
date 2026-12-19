@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import {
-  IconMapPin, IconBriefcase, IconSchool, IconMail,
+  IconMapPin, IconBriefcase, IconSchool,
   IconShare, IconCircleCheck, IconSearch, IconEar,
   IconCalendar, IconCircleX, IconLoader,
 } from "@tabler/icons-react";
@@ -27,7 +27,7 @@ export default function ProfilPublicPage({ params }: { params: Promise<{ candida
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    fetch(`/api/candidats/${candidatId}`)
+    fetch(`/api/candidats/${candidatId}/public`)
       .then((r) => r.json())
       .then((json) => { setCandidat(json.data); setLoading(false); })
       .catch(() => setLoading(false));
@@ -75,11 +75,6 @@ export default function ProfilPublicPage({ params }: { params: Promise<{ candida
                       <span className="flex items-center gap-1">
                         <IconMapPin className="h-4 w-4" />{[candidat.ville, candidat.pays].filter(Boolean).join(", ")}
                       </span>
-                    )}
-                    {candidat.user?.email && (
-                      <a href={`mailto:${candidat.user.email}`} className="flex items-center gap-1 hover:text-primary">
-                        <IconMail className="h-4 w-4" />{candidat.user.email}
-                      </a>
                     )}
                   </div>
                   {statutCfg && (

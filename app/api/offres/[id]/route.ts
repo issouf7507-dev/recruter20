@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { getActor } from "@/lib/api-access";
 import { requireSession } from "@/lib/api-auth";
 import { withErrorHandler, forbidden, notFound } from "@/lib/api-error";
 import { recruteurRepository } from "@/lib/api/recruteurs/repository";
@@ -16,36 +17,51 @@ type Ctx = { params: Promise<{ id: string }> };
 export const GET = withErrorHandler(async (req, ctx) => {
   const { id } = await (ctx as Ctx).params;
 
+  // Version publique : aucune donnée de candidat, aucun contact du recruteur
   const offre = await prisma.jobOffer.findUnique({
     where: { id },
     include: {
-      recruteur: true,
-      applications: {
-        include: {
-          candidat: {
-            include: {
-              user: {
-                select: {
-                  id: true,
-                  email: true,
-                  name: true,
-                },
-              },
-            },
-          },
+      recruteur: {
+        select: {
+          id: true,
+          companyName: true,
+          description: true,
+          industry: true,
+          size: true,
+          location: true,
+          website: true,
+          logo: true,
         },
       },
+      _count: { select: { applications: true } },
     },
   });
-
   if (!offre) {
     return notFound("Offer");
   }
 
-  return NextResponse.json({
-    success: true,
-    data: offre,
+  const { _count, ...publicOffre } = offre;
+  const data = { ...publicOffre, applicationCount: _count.applications };
+
+  const actor = await getActor(req);
+  if (!actor?.recruteurId || actor.recruteurId !== offre.recruteurId) {
+    // Brouillons et offres supprimées : visibles par leur recruteur seulement
+    if (offre.deletedAt || offre.etat === "brouillon") {
+      return notFound("Offer");
+    }
+    return NextResponse.json({ success: true, data });
+  }
+
+  // Recruteur propriétaire : on ajoute les candidatures reçues
+  const applications = await prisma.application.findMany({
+    where: { jobOfferId: id },
+    include: {
+      candidat: {
+        include: { user: { select: { id: true, email: true, name: true } } },
+      },
+    },
   });
+  return NextResponse.json({ success: true, data: { ...data, applications } });
 });
 
 /**

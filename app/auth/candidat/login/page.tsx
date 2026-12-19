@@ -55,7 +55,7 @@ export default function CandidateLoginPage() {
         }
 
         try {
-          const candidat = await getCandidat(res.data.user.id);
+          const candidat = await getCandidat();
 
           if (candidat?.user.type === "CANDIDAT") {
             toast.success("Connexion réussie ! Redirection...");

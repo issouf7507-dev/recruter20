@@ -73,7 +73,7 @@ export default function SuperAdminLoginPage() {
       if (!status.twoFactorEnabled) {
         // Première connexion : la 2FA est obligatoire → on lance la configuration
         const enroll = await twoFactor.enable({ password });
-        if (enroll.error || !enroll.data) {
+        if (enroll.error || enroll.data?.method !== "totp") {
           toast.error("Impossible d'initialiser la 2FA. Réessayez.");
           return;
         }

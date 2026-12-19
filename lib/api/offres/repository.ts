@@ -24,6 +24,12 @@ export class JobOfferRepository {
     experience?: string[];
     experienceMin?: number;
     experienceMax?: number;
+    /**
+     * `true` uniquement si l'appelant a vérifié que `recruteurId` est l'espace
+     * de l'utilisateur connecté : inclut brouillons et candidatures.
+     * Sinon, seules les offres actives sont renvoyées, sans aucun candidat.
+     */
+    includePrivate?: boolean;
   }) {
     const {
       page = 1,
@@ -40,7 +46,9 @@ export class JobOfferRepository {
       experience,
       experienceMin,
       experienceMax,
+      includePrivate = false,
     } = params;
+    const withPrivate = includePrivate && !!recruteurId;
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const where: any = {
@@ -55,7 +63,9 @@ export class JobOfferRepository {
       where.title = { contains: search };
     }
 
-    if (etat && etat !== "all") {
+    if (!withPrivate) {
+      where.etat = "active";
+    } else if (etat && etat !== "all") {
       if (etat === "expiree") {
         // Une offre est "expirée" si elle est explicitement marquée comme telle,
         // ou si elle est active mais que sa date limite est dépassée.
@@ -228,15 +238,17 @@ export class JobOfferRepository {
               companyName: true,
             },
           },
-          applications: {
-            include: {
-              candidat: {
-                include: {
-                  user: true,
+          ...(withPrivate && {
+            applications: {
+              include: {
+                candidat: {
+                  include: {
+                    user: { select: { id: true, email: true, name: true } },
+                  },
                 },
               },
             },
-          },
+          }),
           _count: {
             select: {
               applications: true,
@@ -247,12 +259,13 @@ export class JobOfferRepository {
       prisma.jobOffer.count({ where }),
     ]);
 
-    const offresAll = await prisma.jobOffer.findMany({
-      where: { recruteurId: recruteurId },
-      include: {
-        applications: true,
-      },
-    });
+    // Compteurs de la page « Mes offres » : espace recruteur uniquement
+    const offresAll = withPrivate
+      ? await prisma.jobOffer.findMany({
+          where: { recruteurId },
+          include: { applications: true },
+        })
+      : [];
     // const totalAll = offresAll.length;
 
     return {

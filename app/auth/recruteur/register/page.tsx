@@ -53,8 +53,6 @@ export default function RecruiterRegisterPage() {
       if (res.data) {
         try {
           await completeSignupRecruteur({
-            email: data.email,
-            typeUser: "RECRUTEUR",
             firstName: data.firstName || "",
             lastName: data.lastName || "",
             companyName: data.companyName || "",

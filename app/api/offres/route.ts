@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getActor } from "@/lib/api-access";
 import { requireSession } from "@/lib/api-auth";
 import { withErrorHandler, forbidden, badRequest } from "@/lib/api-error";
 import { jobOfferRepository } from "@/lib/api/offres/repository";
@@ -9,8 +10,9 @@ import { getEffectivePlan } from "@/lib/plans";
 import { notify } from "@/lib/notify";
 import { emailService } from "@/lib/email";
 
-// Cache le listing public 60s — invalider manuellement si besoin
-export const revalidate = 60;
+// La réponse dépend de la session (brouillons et candidatures du recruteur) :
+// elle ne doit jamais être mise en cache et partagée entre utilisateurs.
+export const dynamic = "force-dynamic";
 
 /**
  * GET /api/offres
@@ -34,10 +36,15 @@ export const GET = withErrorHandler(async (req) => {
   const experienceMin = searchParams.get("experienceMin");
   const experienceMax = searchParams.get("experienceMax");
 
+  // Brouillons et candidatures : seulement pour l'espace du recruteur connecté
+  const actor = recruteurId ? await getActor(request) : null;
+  const includePrivate = !!recruteurId && actor?.recruteurId === recruteurId;
+
   // Utiliser le repository au lieu d'appeler Prisma directement
   const result = await jobOfferRepository.findAll({
     page,
-    limit,
+    limit: includePrivate ? limit : Math.min(limit, 100),
+    includePrivate,
     recruteurId: recruteurId || undefined,
     search: search || undefined,
     etat: etat || undefined,

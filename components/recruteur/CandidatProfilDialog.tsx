@@ -510,13 +510,13 @@ export function CandidatProfilDialog({
                         asChild
                       >
                         <a
-                          href={doc.url}
+                          href={doc.fileUrl}
                           target="_blank"
                           rel="noopener noreferrer"
                         >
                           <span className="flex items-center gap-2">
                             <FileText className="h-4 w-4" />
-                            {doc.nom || "Document"}
+                            {doc.fileName || "Document"}
                           </span>
                           <Download className="h-4 w-4" />
                         </a>

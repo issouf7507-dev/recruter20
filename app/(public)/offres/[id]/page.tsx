@@ -462,7 +462,7 @@ export default function OffreDetailPage({
                 <div className="flex items-center justify-between text-sm">
                   <span style={{ color: "var(--y-ink-3)" }}>Candidatures</span>
                   <span className="font-semibold" style={{ color: "var(--y-primary-700)" }}>
-                    {jobDetail.applications?.length || 0} reçues
+                    {jobDetail.applicationCount || 0} reçues
                   </span>
                 </div>
                 {/* <div className="flex items-center justify-between text-sm">

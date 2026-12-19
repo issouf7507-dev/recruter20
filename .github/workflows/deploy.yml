@@ -3,12 +3,27 @@ name: Deploy to VPS (Production)
 on:
   push:
     branches:
-      - dev-issoufs
+      - dev-issouf
   workflow_dispatch:
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    # Valeurs FACTICES : ce build vérifie seulement que le code compile avant de
+    # toucher au VPS, qui refait le sien avec son propre .env.
+    env:
+      DATABASE_URL: mysql://ci:ci@localhost:3306/ci
+      BETTER_AUTH_SECRET: ci-placeholder-ci-placeholder-ci-placeholder
+      NEXT_PUBLIC_APP_URL: https://ci.example.com
+      BREVO_API_KEY: xkeysib-ci-placeholder
+      GENIUSPAY_API_KEY: ci-placeholder
+      GENIUSPAY_API_SECRET: ci-placeholder
+      GENIUSPAY_WEBHOOK_SECRET: ci-placeholder
+      EDGE_STORE_ACCESS_KEY: ci-placeholder
+      EDGE_STORE_SECRET_KEY: ci-placeholder
+      LINKEDIN_CLIENT_ID: ci-placeholder
+      LINKEDIN_CLIENT_SECRET: ci-placeholder
+      LINKEDIN_REDIRECT_URI: https://ci.example.com/linkedin
 
     steps:
       # 1️⃣ Checkoutsssss
@@ -40,8 +55,6 @@ jobs:
       - name: Build application
         env:
           NODE_ENV: production
-          NEXT_PUBLIC_APP_URL: ${{ secrets.NEXT_PUBLIC_APP_URL }}
-          BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
         run: pnpm build
 
       # 7️⃣ Déploiement SSH
@@ -52,12 +65,12 @@ jobs:
           username: issouf
           key: ${{ secrets.VPS_SSH_KEY }}
           passphrase: ${{ secrets.VPS_SSH_PASSPHRASE }}
-          port: 22
+          port: 2222
           script: |
             set -e
             export PATH="/usr/bin:/usr/local/bin:$PATH"
             export CI=true
-            APP_DIR="/home/issouf/apps/recruter20"
+            APP_DIR="/var/www/app/recruter20"
             mkdir -p $APP_DIR
             cd $APP_DIR
 
@@ -92,7 +105,7 @@ jobs:
 
             # Exécuter les migrations de base de données
             echo "🔄 Exécution des migrations Prisma..."
-            pnpm prisma migrate deploy || echo "⚠️  Aucune migration à appliquer"
+            pnpm prisma migrate deploy
 
             # Build (VPS)
             echo "🏗️  Construction de l'application Next.js..."

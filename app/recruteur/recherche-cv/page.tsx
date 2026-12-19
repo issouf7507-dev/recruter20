@@ -411,8 +411,11 @@ export default function RechercheCVPage() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      const ext =
-        cvUrl.split(".").pop()?.match(/pdf|docx?/i)?.[0] || "pdf";
+      const ext = blob.type.includes("wordprocessingml")
+        ? "docx"
+        : blob.type === "application/msword"
+          ? "doc"
+          : "pdf";
       a.download = `CV_${nom.replace(/[^a-z0-9]/gi, "_")}.${ext}`;
       document.body.appendChild(a);
       a.click();

@@ -152,7 +152,6 @@ export default function MessageriePage() {
     isTyping,
     handleTypingStart,
     handleTypingStop,
-    sendMessage,
   } = useSocket({
     conversationId: selectedConversation?.id,
     userId: recruteurId,

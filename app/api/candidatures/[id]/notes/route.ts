@@ -6,10 +6,11 @@ import { withErrorHandler, forbidden } from "@/lib/api-error";
 type Ctx = { params: Promise<{ id: string }> };
 
 export const GET = withErrorHandler(async (req, ctx) => {
-  await requireSession(req as NextRequest);
+  const session = await requireSession(req as NextRequest);
   const { id: applicationId } = await (ctx as Ctx).params;
   const notes = await prisma.applicationNote.findMany({
-    where: { applicationId, authorType: "CANDIDAT_NOTE" },
+    // Notes personnelles du candidat : visibles par leur auteur uniquement
+    where: { applicationId, authorType: "CANDIDAT_NOTE", authorId: session.user.id },
     orderBy: { createdAt: "desc" },
   });
   return NextResponse.json({ success: true, data: notes });

@@ -33,11 +33,28 @@ let socket: Socket | null = null;
 let connectErrorCount = 0;
 const MAX_SILENT_ERRORS = 1; // log une seule fois, ensuite silence
 
+/** Jeton court signé par l'API ; `undefined` si l'utilisateur n'y a pas droit. */
+async function fetchSocketToken(conversationId?: string): Promise<string | undefined> {
+  try {
+    const query = conversationId
+      ? `?conversationId=${encodeURIComponent(conversationId)}`
+      : "";
+    const res = await fetch(`/api/socket-token${query}`);
+    const result = await res.json();
+    return result.data?.token;
+  } catch {
+    return undefined;
+  }
+}
+
 export const getSocket = (): Socket => {
   if (!socket) {
     socket = io(SOCKET_URL, {
       transports: ["websocket", "polling"],
       autoConnect: false,
+      auth: (cb) => {
+        fetchSocketToken().then((token) => cb({ token }));
+      },
       reconnection: true,
       reconnectionAttempts: 3,
       reconnectionDelay: 3000,
@@ -78,17 +95,13 @@ export const disconnectSocket = (): void => {
 };
 
 // Fonctions utilitaires pour les événements
-export const joinConversation = (
+/** `isCancelled` évite de rejoindre une conversation quittée entre-temps. */
+export const joinConversation = async (
   conversationId: string,
-  userId: string,
-  userType: "CANDIDAT" | "RECRUTEUR"
-): void => {
-  const socketInstance = getSocket();
-  socketInstance.emit("join_conversation", {
-    conversationId,
-    userId,
-    userType,
-  });
+  isCancelled: () => boolean,
+): Promise<void> => {
+  const token = await fetchSocketToken(conversationId);
+  if (token && !isCancelled()) getSocket().emit("join_conversation", { token });
 };
 
 export const leaveConversation = (conversationId: string): void => {
@@ -96,35 +109,24 @@ export const leaveConversation = (conversationId: string): void => {
   socketInstance.emit("leave_conversation", { conversationId });
 };
 
-export const sendSocketMessage = (message: MessageData): void => {
-  const socketInstance = getSocket();
-  socketInstance.emit("send_message", message);
-};
-
 export const emitTyping = (
   conversationId: string,
-  userId: string,
-  userType: "CANDIDAT" | "RECRUTEUR",
   isTyping: boolean
 ): void => {
   const socketInstance = getSocket();
   socketInstance.emit("typing", {
     conversationId,
-    userId,
-    userType,
     isTyping,
   });
 };
 
 export const markMessageAsRead = (
   conversationId: string,
-  messageId: string,
-  readerId: string
+  messageId: string
 ): void => {
   const socketInstance = getSocket();
   socketInstance.emit("message_read", {
     conversationId,
     messageId,
-    readerId,
   });
 };
