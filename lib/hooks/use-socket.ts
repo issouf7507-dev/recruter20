@@ -7,7 +7,6 @@ import {
   disconnectSocket,
   joinConversation,
   leaveConversation,
-  sendSocketMessage,
   emitTyping,
   MessageData,
   TypingData,
@@ -76,9 +75,11 @@ export function useSocket(options: UseSocketOptions = {}) {
   // Rejoindre une conversation
   useEffect(() => {
     if (conversationId && userId && userType && isConnected) {
-      joinConversation(conversationId, userId, userType);
+      let cancelled = false;
+      joinConversation(conversationId, () => cancelled);
 
       return () => {
+        cancelled = true;
         leaveConversation(conversationId);
       };
     }
@@ -152,16 +153,11 @@ export function useSocket(options: UseSocketOptions = {}) {
     };
   }, [onMessageRead]);
 
-  // Envoyer un message via socket
-  const sendMessage = useCallback((message: MessageData) => {
-    sendSocketMessage(message);
-  }, []);
-
   // Émettre l'indicateur de saisie avec debounce
   const handleTypingStart = useCallback(() => {
     if (!conversationId || !userId || !userType) return;
 
-    emitTyping(conversationId, userId, userType, true);
+    emitTyping(conversationId, true);
 
     // Réinitialiser le timeout
     if (typingTimeoutRef.current) {
@@ -170,7 +166,7 @@ export function useSocket(options: UseSocketOptions = {}) {
 
     // Arrêter l'indicateur après 2 secondes d'inactivité
     typingTimeoutRef.current = setTimeout(() => {
-      emitTyping(conversationId, userId, userType, false);
+      emitTyping(conversationId, false);
     }, 2000);
   }, [conversationId, userId, userType]);
 
@@ -180,13 +176,12 @@ export function useSocket(options: UseSocketOptions = {}) {
     if (typingTimeoutRef.current) {
       clearTimeout(typingTimeoutRef.current);
     }
-    emitTyping(conversationId, userId, userType, false);
+    emitTyping(conversationId, false);
   }, [conversationId, userId, userType]);
 
   return {
     isConnected,
     isTyping,
-    sendMessage,
     handleTypingStart,
     handleTypingStop,
     socket: socketRef.current,

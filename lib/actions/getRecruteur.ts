@@ -1,21 +1,30 @@
 "use server";
 
+import { headers } from "next/headers";
+import { auth } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 
-export async function getRecruteur(userId: string) {
-  const recruteur = await prisma.recruteur.findUnique({
-    where: { userId },
-    include: { user: true },
-  });
+const userSelect = {
+  select: { id: true, name: true, email: true, image: true, type: true },
+} as const;
+
+/**
+ * Profil collaborateur ou recruteur de l'utilisateur connecté.
+ * L'identité vient de la session, jamais d'un paramètre.
+ */
+export async function getRecruteur() {
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session?.user) return null;
+  const userId = session.user.id;
 
   const collaborateur = await prisma.collaborateur.findUnique({
     where: { userId },
-    include: { user: true },
+    include: { user: userSelect },
   });
+  if (collaborateur) return collaborateur;
 
-  if (collaborateur) {
-    return collaborateur;
-  }
-
-  return recruteur;
+  return prisma.recruteur.findUnique({
+    where: { userId },
+    include: { user: userSelect },
+  });
 }

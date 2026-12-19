@@ -55,9 +55,7 @@ export default function RecruiterLoginPage() {
         }
 
         try {
-          console.log("res.data", res.data);
-          const recruteur = await getRecruteur(res.data.user.id);
-          console.log("recruteur", recruteur);
+          const recruteur = await getRecruteur();
 
           if (
             recruteur?.user.type === "RECRUTEUR" ||

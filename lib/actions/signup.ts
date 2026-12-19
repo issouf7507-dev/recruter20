@@ -1,24 +1,41 @@
 // app/actions/signup.ts
 "use server";
 
+import { headers } from "next/headers";
+import { auth } from "@/lib/auth";
 import prisma from "@/lib/prisma";
+
+/**
+ * Utilisateur qui vient de s'inscrire (session ouverte par `signUp.email`).
+ * Refuse tout compte déjà finalisé : sans cela, n'importe qui pourrait changer
+ * le type d'un compte existant à partir de son email.
+ */
+async function requireNewUser() {
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session?.user) throw new Error("Non autorisé");
+
+  const user = await prisma.user.findUnique({
+    where: { id: session.user.id },
+    select: { id: true, email: true, type: true },
+  });
+  if (!user || user.type) throw new Error("Inscription déjà finalisée");
+  return user;
+}
 
 export async function completeSignupRecruteur(data: {
   description: string;
-  email: string;
   type: "ENTREPRISE" | "PARTICULIER" | "ENTITE";
-  typeUser: "RECRUTEUR" | "COLLABORATEUR" | "CANDIDAT";
   firstName: string;
   lastName: string;
   companyName: string;
   phone: string;
 }) {
-  return await prisma.user.update({
-    where: { email: data.email },
+  const newUser = await requireNewUser();
+  await prisma.user.update({
+    where: { id: newUser.id },
     data: {
-      email: data.email,
       name: data.firstName + " " + data.lastName,
-      type: data.typeUser || "RECRUTEUR",
+      type: "RECRUTEUR",
       recruteur: {
         create: {
           type: data.type || "ENTREPRISE",
@@ -26,7 +43,7 @@ export async function completeSignupRecruteur(data: {
           description: data.description,
           firstName: data.firstName,
           lastName: data.lastName,
-          email: data.email,
+          email: newUser.email,
           phone: data.phone,
         },
       },
@@ -35,9 +52,6 @@ export async function completeSignupRecruteur(data: {
 }
 
 export async function completeSignupCandidat(data: {
-  email: string;
-  password?: string;
-  confirmPassword?: string;
   nom: string;
   prenom: string;
   telephone: string;
@@ -46,7 +60,6 @@ export async function completeSignupCandidat(data: {
   nationalite: string;
   situationFamiliale?: string;
   permisConduire?: string;
-  type: "CANDIDAT";
 }) {
   // Valider et convertir la date de naissance
   let dateNaissanceValue: Date;
@@ -65,12 +78,12 @@ export async function completeSignupCandidat(data: {
     dateNaissanceValue.setFullYear(dateNaissanceValue.getFullYear() - 18);
   }
 
-  return await prisma.user.update({
-    where: { email: data.email },
+  const newUser = await requireNewUser();
+  await prisma.user.update({
+    where: { id: newUser.id },
     data: {
-      email: data.email,
       name: data.nom + " " + data.prenom,
-      type: data.type,
+      type: "CANDIDAT",
       candidat: {
         create: {
           nom: data.nom,

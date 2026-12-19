@@ -1,4 +1,5 @@
 import { io as SocketIOClient } from "socket.io-client";
+import { createSocketToken } from "@/server/socket-token";
 
 // Cette fonction est utilisée côté serveur (API routes) pour émettre des messages
 // Elle se connecte au serveur Socket.IO en tant que client interne
@@ -11,6 +12,8 @@ export function getInternalSocket() {
   if (!internalSocket) {
     internalSocket = SocketIOClient(SOCKET_URL, {
       transports: ["websocket"],
+      // Fonction : un jeton neuf est signé à chaque (re)connexion
+      auth: (cb) => cb({ token: createSocketToken({ kind: "internal" }) }),
       autoConnect: true,
       reconnection: true,
     });
@@ -39,19 +42,27 @@ export interface EmitMessageData {
 }
 
 // Émettre un nouveau message via Socket.IO
-export function emitNewMessage(message: EmitMessageData) {
+export function emitNewMessage(
+  message: EmitMessageData,
+  participants: { candidatId: string; recruteurId: string },
+) {
   try {
+    const payload = {
+      message,
+      candidatId: participants.candidatId,
+      recruteurId: participants.recruteurId,
+    };
     const socket = getInternalSocket();
 
     if (socket.connected) {
-      socket.emit("send_message", message);
+      socket.emit("send_message", payload);
       console.log(
         `📤 Message émis via Socket.IO pour la conversation ${message.conversationId}`
       );
     } else {
       // Si pas encore connecté, attendre la connexion
       socket.once("connect", () => {
-        socket.emit("send_message", message);
+        socket.emit("send_message", payload);
         console.log(
           `📤 Message émis via Socket.IO (après reconnexion) pour la conversation ${message.conversationId}`
         );

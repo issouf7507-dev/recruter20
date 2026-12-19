@@ -39,7 +39,7 @@ export function CvRequiredModal() {
     let cancelled = false;
     (async () => {
       try {
-        const c = await getCandidat(session.user!.id);
+        const c = await getCandidat();
         if (cancelled) return;
         setCandidat(c ?? null);
         if (!c?.id) {

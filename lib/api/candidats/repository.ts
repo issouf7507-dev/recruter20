@@ -382,6 +382,48 @@ export class CandidatRepository {
     });
   }
 
+  /** Champs affichables sans connexion (page /profil/[candidatId]). */
+  async findPublicProfile(id: string) {
+    return prisma.candidat.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        nom: true,
+        prenom: true,
+        image: true,
+        domaine: true,
+        ville: true,
+        pays: true,
+        statut: true,
+        bio: true,
+        candidatCompetences: { select: { id: true, competence: true } },
+        experiences: {
+          select: {
+            id: true,
+            poste: true,
+            entreprise: true,
+            localisation: true,
+            description: true,
+            dateDebut: true,
+            dateFin: true,
+          },
+          orderBy: { dateDebut: "desc" },
+        },
+        formations: {
+          select: {
+            id: true,
+            diplome: true,
+            etablissement: true,
+            domaine: true,
+            dateDebut: true,
+            dateFin: true,
+          },
+          orderBy: { dateDebut: "desc" },
+        },
+      },
+    });
+  }
+
   async findByUserId(userId: string) {
     return prisma.candidat.findUnique({ where: { userId } });
   }

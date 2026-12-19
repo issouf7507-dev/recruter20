@@ -61,14 +61,12 @@ export default function CandidateRegisterPage() {
           }
 
           await completeSignupCandidat({
-            email: data.email,
             nom: data.firstName || "",
             prenom: data.lastName || "",
             telephone: data.phone || "",
             pays: "CIV",
             dateNaissance: dateNaissanceStr,
             nationalite: "CIV",
-            type: "CANDIDAT",
           });
           toast.success("Inscription réussie ! Vérifiez votre email.");
           router.push(`/auth/verify-email?email=${encodeURIComponent(data.email)}&type=candidat`);

@@ -11,7 +11,9 @@ export class CollaborateurRepository {
     return prisma.collaborateur.findUnique({
       where: { userId },
       include: {
-        user: true,
+        user: {
+          select: { id: true, name: true, email: true, image: true },
+        },
         recruteur: true,
       },
     });
@@ -24,7 +26,9 @@ export class CollaborateurRepository {
     return prisma.collaborateur.findUnique({
       where: { id },
       include: {
-        user: true,
+        user: {
+          select: { id: true, name: true, email: true, image: true },
+        },
         recruteur: true,
       },
     });

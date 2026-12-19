@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { conversationRepository } from "@/lib/api/conversations/repository";
+import { requireConversationMember } from "@/lib/api-access";
 import { emailService } from "@/lib/email";
 import { emitNewMessage } from "@/lib/socket-server";
 import { badRequest, notFound, withErrorHandler } from "@/lib/api-error";
@@ -8,10 +9,11 @@ type Ctx = { params: Promise<{ id: string }> };
 
 export const POST = withErrorHandler(async (req, ctx) => {
   const { id: conversationId } = await (ctx as Ctx).params;
-  const { senderId, senderType, content } = await (req as NextRequest).json();
-
-  if (!senderId || !senderType || !content) {
-    return badRequest("senderId, senderType et content sont requis");
+  // L'expéditeur est déduit de la session, jamais du corps de la requête
+  const { senderId, senderType } = await requireConversationMember(req, conversationId);
+  const { content } = await (req as NextRequest).json();
+  if (typeof content !== "string" || !content.trim()) {
+    return badRequest("content est requis");
   }
 
   const conversation = await conversationRepository.findWithDetails(conversationId);
@@ -31,7 +33,7 @@ export const POST = withErrorHandler(async (req, ctx) => {
     isRead: message.isRead,
     createdAt: message.createdAt.toISOString(),
     updatedAt: message.updatedAt.toISOString(),
-  });
+  }, conversation);
 
   if (senderType === "RECRUTEUR" && conversation.candidat?.user?.email) {
     const candidat = conversation.candidat;
@@ -53,8 +55,9 @@ export const POST = withErrorHandler(async (req, ctx) => {
   return NextResponse.json({ success: true, data: message });
 });
 
-export const GET = withErrorHandler(async (_req, ctx) => {
+export const GET = withErrorHandler(async (req, ctx) => {
   const { id: conversationId } = await (ctx as Ctx).params;
+  await requireConversationMember(req, conversationId);
   const messages = await conversationRepository.findMessages(conversationId);
   return NextResponse.json({ success: true, data: messages });
 });
